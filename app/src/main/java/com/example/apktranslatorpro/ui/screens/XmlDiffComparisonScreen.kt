@@ -4,13 +4,12 @@ import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -23,15 +22,13 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.CompareArrows
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.FolderOpen
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -41,6 +38,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -58,14 +56,23 @@ import com.example.apktranslatorpro.core.apk.DecompiledWorkspace
 import com.example.apktranslatorpro.core.apk.DiffLineStatus
 import com.example.apktranslatorpro.core.apk.XmlDiffEngine
 import com.example.apktranslatorpro.core.apk.XmlDiffRow
+import com.example.apktranslatorpro.ui.components.StudioEmptyState
+import com.example.apktranslatorpro.ui.components.StudioMetricTile
+import com.example.apktranslatorpro.ui.components.StudioSectionHeader
+import com.example.apktranslatorpro.ui.components.UltraGlassCard
+import com.example.apktranslatorpro.ui.components.UltraStatusPill
 import com.example.ui.theme.JetBrainsMonoFontFamily
+import com.example.ui.theme.StatusError
+import com.example.ui.theme.StatusSuccess
+import com.example.ui.theme.StatusWarning
+import com.example.ui.theme.studioCodeBackground
+import com.example.ui.theme.studioCodeBorderColor
 import java.io.File
 
 /**
  * Side-by-side XML File Comparison Tool comparing pristine decompiled resource files
  * (`originals/`) against the user's modified working copies (`decompiled/`).
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun XmlDiffComparisonScreen(
     workspace: DecompiledWorkspace?,
@@ -130,15 +137,27 @@ fun XmlDiffComparisonScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    IconButton(onClick = onBackClick, modifier = Modifier.testTag("xml_diff_back")) {
+                    IconButton(
+                        onClick = onBackClick,
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .testTag("xml_diff_back")
+                    ) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Geri")
                     }
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Yan Yana XML Karşılaştırma", style = MaterialTheme.typography.titleLarge)
+                        Text("Yan Yana XML Karşılaştırma", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                         Text(
                             text = "Orijinal decompile edilmiş kaynaklar ile düzenlenen kopyalar arasındaki farkları satır satır inceleyin.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    diffPair?.second?.let { s ->
+                        UltraStatusPill(
+                            text = if (s.hasChanges) "DEĞİŞİKLİK VAR" else "DEĞİŞİKLİK YOK",
+                            color = if (s.hasChanges) StatusWarning else StatusSuccess,
+                            showDot = true
                         )
                     }
                 }
@@ -146,25 +165,22 @@ fun XmlDiffComparisonScreen(
 
             if (workspace == null) {
                 item {
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        shape = MaterialTheme.shapes.medium,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
+                    UltraGlassCard(accentColor = MaterialTheme.colorScheme.primary) {
                         Column(
                             modifier = Modifier.padding(18.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            Text("Decompile Çalışma Alanı Hazır Değil", style = MaterialTheme.typography.titleMedium)
-                            Text(
-                                text = "Orijinal ve düzenlenmiş XML dosyalarını yan yana karşılaştırmak için önce seçili APK'yı decompile edin.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            StudioEmptyState(
+                                icon = Icons.Filled.FolderOpen,
+                                title = "Decompile Çalışma Alanı Hazır Değil",
+                                subtitle = "Orijinal ve düzenlenmiş XML dosyalarını yan yana karşılaştırmak için önce seçili APK'yı decompile edin."
                             )
                             Button(
                                 onClick = onDecompileApkClick,
                                 enabled = hasApkSelected && !isBusy,
-                                modifier = Modifier.testTag("xml_diff_decompile_button")
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("xml_diff_decompile_button")
                             ) {
                                 Icon(Icons.Filled.FolderOpen, contentDescription = null)
                                 Spacer(Modifier.width(8.dp))
@@ -175,15 +191,16 @@ fun XmlDiffComparisonScreen(
                 }
             } else {
                 item {
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        shape = MaterialTheme.shapes.medium,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
+                    UltraGlassCard(accentColor = MaterialTheme.colorScheme.primary) {
                         Column(
-                            modifier = Modifier.padding(14.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
+                            StudioSectionHeader(
+                                icon = Icons.AutoMirrored.Filled.CompareArrows,
+                                title = "Diff Dosya Seçici",
+                                subtitle = diffPair?.first ?: "Karşılaştırılacak XML seçin"
+                            )
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -202,14 +219,34 @@ fun XmlDiffComparisonScreen(
 
                             val summary = diffPair?.second
                             if (summary != null) {
-                                FlowRow(
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    AssistChip(onClick = {}, label = { Text("+${summary.addedCount} Eklendi") })
-                                    AssistChip(onClick = {}, label = { Text("-${summary.removedCount} Silindi") })
-                                    AssistChip(onClick = {}, label = { Text("~${summary.modifiedCount} Değişti") })
-                                    AssistChip(onClick = {}, label = { Text("=${summary.unchangedCount} Aynı") })
+                                    StudioMetricTile(
+                                        label = "Eklendi",
+                                        value = "+${summary.addedCount}",
+                                        accentColor = StatusSuccess,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    StudioMetricTile(
+                                        label = "Silindi",
+                                        value = "-${summary.removedCount}",
+                                        accentColor = StatusError,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    StudioMetricTile(
+                                        label = "Değişti",
+                                        value = "~${summary.modifiedCount}",
+                                        accentColor = StatusWarning,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    StudioMetricTile(
+                                        label = "Aynı",
+                                        value = "${summary.unchangedCount}",
+                                        accentColor = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.weight(1f)
+                                    )
                                 }
 
                                 Row(
@@ -251,15 +288,17 @@ fun XmlDiffComparisonScreen(
                 // Side-by-Side Header
                 item {
                     Surface(
-                        color = MaterialTheme.colorScheme.surfaceVariant,
-                        shape = MaterialTheme.shapes.small,
+                        color = studioCodeBackground(),
+                        border = BorderStroke(1.dp, studioCodeBorderColor()),
+                        shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 10.dp, vertical = 8.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
                                 text = "Orijinal (Decompile)",
@@ -284,19 +323,18 @@ fun XmlDiffComparisonScreen(
 
                 if (rowsToShow.isEmpty()) {
                     item {
-                        Card(
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text(
-                                text = if (showOnlyChanges) {
-                                    "Bu dosyada orijinal sürümle fark bulunmuyor (tüm satırlar aynı)."
-                                } else {
-                                    "XML içeriği boş."
-                                },
-                                style = MaterialTheme.typography.bodyMedium,
-                                modifier = Modifier.padding(16.dp)
-                            )
+                        UltraGlassCard(accentColor = StatusSuccess) {
+                            Box(modifier = Modifier.padding(16.dp)) {
+                                StudioEmptyState(
+                                    icon = Icons.AutoMirrored.Filled.CompareArrows,
+                                    title = if (showOnlyChanges) "Fark Bulunmuyor" else "XML İçeriği Boş",
+                                    subtitle = if (showOnlyChanges) {
+                                        "Bu dosyada orijinal sürümle fark bulunmuyor (tüm satırlar aynı)."
+                                    } else {
+                                        "Seçili XML dosyası boş."
+                                    }
+                                )
+                            }
                         }
                     }
                 } else {
@@ -313,17 +351,18 @@ fun XmlDiffComparisonScreen(
 
 @Composable
 private fun SideBySideDiffRowCard(row: XmlDiffRow) {
+    val baseBg = studioCodeBackground()
     val leftBg = when (row.status) {
-        DiffLineStatus.REMOVED -> Color(0xFFEF4444).copy(alpha = 0.18f)
-        DiffLineStatus.MODIFIED -> Color(0xFFF59E0B).copy(alpha = 0.16f)
+        DiffLineStatus.REMOVED -> StatusError.copy(alpha = 0.22f)
+        DiffLineStatus.MODIFIED -> StatusWarning.copy(alpha = 0.18f)
         DiffLineStatus.ADDED -> Color.Transparent
-        DiffLineStatus.UNCHANGED -> MaterialTheme.colorScheme.surface
+        DiffLineStatus.UNCHANGED -> baseBg
     }
     val rightBg = when (row.status) {
-        DiffLineStatus.ADDED -> Color(0xFF10B981).copy(alpha = 0.18f)
-        DiffLineStatus.MODIFIED -> Color(0xFFF59E0B).copy(alpha = 0.16f)
+        DiffLineStatus.ADDED -> StatusSuccess.copy(alpha = 0.22f)
+        DiffLineStatus.MODIFIED -> StatusWarning.copy(alpha = 0.18f)
         DiffLineStatus.REMOVED -> Color.Transparent
-        DiffLineStatus.UNCHANGED -> MaterialTheme.colorScheme.surface
+        DiffLineStatus.UNCHANGED -> baseBg
     }
     val marker = when (row.status) {
         DiffLineStatus.ADDED -> "+"
@@ -342,7 +381,7 @@ private fun SideBySideDiffRowCard(row: XmlDiffRow) {
                     .weight(1f)
                     .background(leftBg)
                     .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 6.dp, vertical = 4.dp)
+                    .padding(horizontal = 8.dp, vertical = 5.dp)
             ) {
                 Text(
                     text = "${row.originalLineNumber?.toString()?.padStart(3) ?: "   "} $marker ${row.originalText}",
@@ -357,7 +396,7 @@ private fun SideBySideDiffRowCard(row: XmlDiffRow) {
                     .weight(1f)
                     .background(rightBg)
                     .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 6.dp, vertical = 4.dp)
+                    .padding(horizontal = 8.dp, vertical = 5.dp)
             ) {
                 Text(
                     text = "${row.modifiedLineNumber?.toString()?.padStart(3) ?: "   "} $marker ${row.modifiedText}",
@@ -368,6 +407,6 @@ private fun SideBySideDiffRowCard(row: XmlDiffRow) {
                 )
             }
         }
-        HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+        HorizontalDivider(thickness = 0.5.dp, color = studioCodeBorderColor())
     }
 }

@@ -75,6 +75,8 @@ class OnlineTranslationEngine(
                 callLibreTranslate(normalizeEndpointUrl(parsedUrl, "translate"), text, sourceLang, targetLang, config.apiKey)
             OnlineProviderPreset.GOOGLE_CLOUD_V2 ->
                 callGoogleCloudV2(parsedUrl, text, sourceLang, targetLang, config.apiKey)
+            OnlineProviderPreset.MICROSOFT_TRANSLATOR ->
+                callMicrosoftTranslator(parsedUrl, text, sourceLang, targetLang, config)
             OnlineProviderPreset.DEEPL ->
                 callDeepL(normalizeEndpointUrl(parsedUrl, "v2/translate"), text, sourceLang, targetLang, config.apiKey)
             OnlineProviderPreset.CUSTOM_JSON ->
@@ -184,6 +186,48 @@ class OnlineTranslationEngine(
         val translated = translations.optJSONObject(0)?.optString("text").orEmpty()
         if (translated.isEmpty()) {
             throw IOException("DeepL çeviri metni boş döndü.")
+        }
+        return translated
+    }
+
+    private fun callMicrosoftTranslator(
+        endpointUrl: HttpUrl,
+        text: String,
+        sourceLang: LanguageOption,
+        targetLang: LanguageOption,
+        config: OnlineApiConfig
+    ): String {
+        val trimmedKey = config.apiKey.trim()
+        if (trimmedKey.isBlank()) {
+            throw IllegalArgumentException("Microsoft Translator için abonelik API anahtarı gerekli.")
+        }
+        val urlBuilder = endpointUrl.newBuilder()
+            .setQueryParameter("api-version", endpointUrl.queryParameter("api-version") ?: "3.0")
+            .setQueryParameter("to", targetLang.code)
+        if (sourceLang != LanguageOption.AUTO) {
+            urlBuilder.setQueryParameter("from", sourceLang.code)
+        }
+        val payload = JSONArray().put(JSONObject().put("Text", text))
+        val reqBuilder = Request.Builder()
+            .url(urlBuilder.build())
+            .addHeader("Ocp-Apim-Subscription-Key", trimmedKey)
+            .post(payload.toString().toRequestBody(jsonMediaType))
+        val region = config.customHeaderName.trim()
+        if (region.isNotBlank() && !region.equals("Authorization", ignoreCase = true)) {
+            reqBuilder.addHeader("Ocp-Apim-Subscription-Region", region)
+        }
+        val bodyStr = executeRequest(reqBuilder.build()).trim()
+        val arr = try {
+            JSONArray(bodyStr)
+        } catch (ex: JSONException) {
+            val obj = parseJsonObject(bodyStr, "Microsoft Translator")
+            val errMsg = obj.optJSONObject("error")?.optString("message").orEmpty()
+            throw IOException("Microsoft Translator hatası: ${errMsg.ifBlank { bodyStr.take(160) }}", ex)
+        }
+        val translations = arr.optJSONObject(0)?.optJSONArray("translations")
+        val translated = translations?.optJSONObject(0)?.optString("text").orEmpty()
+        if (translated.isEmpty()) {
+            throw IOException("Microsoft Translator yanıtında çeviri verisi bulunamadı.")
         }
         return translated
     }

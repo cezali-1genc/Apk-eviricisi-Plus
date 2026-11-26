@@ -1,5 +1,6 @@
 package com.example.apktranslatorpro.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Cached
 import androidx.compose.material.icons.filled.CheckCircle
@@ -30,8 +32,6 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Queue
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -47,6 +47,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -54,9 +55,17 @@ import com.example.R
 import com.example.apktranslatorpro.data.local.JobHistoryEntity
 import com.example.apktranslatorpro.domain.model.LanguageOption
 import com.example.apktranslatorpro.domain.model.OfflineModelState
+import com.example.apktranslatorpro.ui.components.StudioEmptyState
+import com.example.apktranslatorpro.ui.components.StudioMetricTile
+import com.example.apktranslatorpro.ui.components.StudioSectionHeader
+import com.example.apktranslatorpro.ui.components.UltraGlassCard
+import com.example.apktranslatorpro.ui.components.UltraStatusPill
 import com.example.apktranslatorpro.ui.viewmodel.LanguageManagerUiState
 import com.example.apktranslatorpro.ui.viewmodel.MainUiState
+import com.example.ui.theme.JetBrainsMonoFontFamily
+import com.example.ui.theme.StatusInfo
 import com.example.ui.theme.StatusSuccess
+import com.example.ui.theme.StatusWarning
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -114,15 +123,40 @@ fun ModelsAndCacheScreen(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .widthIn(max = 760.dp)
+                .widthIn(max = 780.dp)
                 .testTag("models_lazy_list"),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             item {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    shape = MaterialTheme.shapes.medium,
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    StudioMetricTile(
+                        label = "Yüklü Model",
+                        value = "$installedCount",
+                        accentColor = StatusSuccess,
+                        modifier = Modifier.weight(1f)
+                    )
+                    StudioMetricTile(
+                        label = "Önbellek",
+                        value = "$cacheCount",
+                        accentColor = StatusInfo,
+                        modifier = Modifier.weight(1f)
+                    )
+                    StudioMetricTile(
+                        label = "Geçmiş İş",
+                        value = "${recentJobs.size}",
+                        accentColor = MaterialTheme.colorScheme.secondary,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+
+            item {
+                UltraGlassCard(
+                    accentColor = MaterialTheme.colorScheme.primary,
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("bulk_queue_section")
@@ -131,17 +165,11 @@ fun ModelsAndCacheScreen(
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Icon(Icons.Filled.Queue, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                            Text(stringResource(R.string.bulk_queue_title), style = MaterialTheme.typography.titleLarge)
-                        }
-                        Text(
-                            text = "Çoklu kaynak XML dosyalarını seçili hedef diller için toplu kuyruğa alın (${langManagerState.availableMlKitCodes.size} ML Kit kodu desteklenir).",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        StudioSectionHeader(
+                            icon = Icons.Filled.Queue,
+                            title = stringResource(R.string.bulk_queue_title),
+                            subtitle = "${langManagerState.availableMlKitCodes.size} ML Kit çevrimdışı dili desteklenir",
+                            accentColor = MaterialTheme.colorScheme.primary
                         )
 
                         Text("1. Kuyruğa Alınacak XML Dosyaları:", style = MaterialTheme.typography.labelLarge)
@@ -180,7 +208,10 @@ fun ModelsAndCacheScreen(
                         if (langManagerState.isProcessingQueue || langManagerState.queueProgress > 0f) {
                             LinearProgressIndicator(
                                 progress = { langManagerState.queueProgress.coerceIn(0f, 1f) },
-                                modifier = Modifier.fillMaxWidth()
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(6.dp)
+                                    .clip(RoundedCornerShape(3.dp))
                             )
                         }
 
@@ -189,6 +220,7 @@ fun ModelsAndCacheScreen(
                             enabled = !langManagerState.isProcessingQueue && uiState.resources.isNotEmpty(),
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .height(48.dp)
                                 .testTag("run_bulk_queue_button")
                         ) {
                             Icon(Icons.Filled.PlayArrow, contentDescription = null)
@@ -203,11 +235,12 @@ fun ModelsAndCacheScreen(
                         }
 
                         if (langManagerState.bulkQueueJobs.isNotEmpty()) {
-                            HorizontalDivider()
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 langManagerState.bulkQueueJobs.forEach { job ->
                                     Surface(
-                                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                                         shape = MaterialTheme.shapes.small,
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
@@ -220,9 +253,8 @@ fun ModelsAndCacheScreen(
                                                 text = "${job.fileLabel} → ${job.targetLocale.code.uppercase()}",
                                                 style = MaterialTheme.typography.labelMedium
                                             )
-                                            Text(
+                                            UltraStatusPill(
                                                 text = job.status,
-                                                style = MaterialTheme.typography.labelSmall,
                                                 color = if (job.status.startsWith("Tamamlandı")) StatusSuccess else MaterialTheme.colorScheme.primary
                                             )
                                         }
@@ -235,97 +267,90 @@ fun ModelsAndCacheScreen(
             }
 
             item {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    shape = MaterialTheme.shapes.medium,
+                UltraGlassCard(
+                    accentColor = StatusInfo,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Icon(Icons.Filled.Cached, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                                Text("Çeviri Önbelleği (Room)", style = MaterialTheme.typography.titleLarge)
+                        StudioSectionHeader(
+                            icon = Icons.Filled.Cached,
+                            title = "Çeviri Önbelleği (Room)",
+                            subtitle = "Kayıtlı önbellek öğesi: $cacheCount metin (tekrar çevirileri hızlandırır)",
+                            accentColor = StatusInfo,
+                            trailing = {
+                                TextButton(
+                                    onClick = onClearCache,
+                                    enabled = cacheCount > 0,
+                                    modifier = Modifier.testTag("clear_cache_button")
+                                ) {
+                                    Text("Temizle")
+                                }
                             }
-                            TextButton(
-                                onClick = onClearCache,
-                                enabled = cacheCount > 0,
-                                modifier = Modifier.testTag("clear_cache_button")
-                            ) {
-                                Text("Temizle")
-                            }
-                        }
-                        Text(
-                            text = "Kayıtlı önbellek öğesi: $cacheCount metin (tekrar çevirilerde internet/model çağrısını sıfırlar).",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
             }
 
             item {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    shape = MaterialTheme.shapes.medium,
+                UltraGlassCard(
+                    accentColor = MaterialTheme.colorScheme.secondary,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Icon(Icons.Filled.Language, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                                Text("ML Kit Çevrimdışı Dil Paketleri", style = MaterialTheme.typography.titleLarge)
+                        StudioSectionHeader(
+                            icon = Icons.Filled.Language,
+                            title = "ML Kit Çevrimdışı Dil Paketleri",
+                            subtitle = "Yüklü: $installedCount • Yüklü Değil: $missingCount",
+                            accentColor = MaterialTheme.colorScheme.secondary,
+                            trailing = {
+                                IconButton(
+                                    onClick = onRefreshModels,
+                                    modifier = Modifier
+                                        .size(48.dp)
+                                        .testTag("refresh_models_button")
+                                ) {
+                                    Icon(Icons.Filled.Refresh, contentDescription = "Modelleri yenile")
+                                }
                             }
-                            IconButton(
-                                onClick = onRefreshModels,
-                                modifier = Modifier.testTag("refresh_models_button")
-                            ) {
-                                Icon(Icons.Filled.Refresh, contentDescription = "Modelleri yenile")
-                            }
-                        }
-                        Text(
-                            text = "Çevrimdışı modda cihaz üzerinde çalışan ML Kit dil modellerini yönetin. Yüklü: $installedCount • Yüklü Değil: $missingCount",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
 
                         Surface(
-                            color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f),
-                            shape = MaterialTheme.shapes.small,
+                            color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.42f),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.35f)),
+                            shape = MaterialTheme.shapes.medium,
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(
                                 modifier = Modifier.padding(12.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                Text(
-                                    text = "Aktif Dil Çifti: ${effectiveSource.displayNameTr} (${if (sourceModelReady) "Yüklü" else "Yüklü Değil"}) → ${uiState.targetLanguage.displayNameTr} (${if (targetModelReady) "Yüklü" else "Yüklü Değil"})",
-                                    style = MaterialTheme.typography.labelLarge
-                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "${effectiveSource.displayNameTr} → ${uiState.targetLanguage.displayNameTr}",
+                                        style = MaterialTheme.typography.titleSmall
+                                    )
+                                    UltraStatusPill(
+                                        text = if (sourceModelReady && targetModelReady) "Hazır" else "Eksik Model",
+                                        color = if (sourceModelReady && targetModelReady) StatusSuccess else StatusWarning,
+                                        showDot = true
+                                    )
+                                }
                                 Button(
                                     onClick = onDownloadActivePair,
                                     enabled = !(sourceModelReady && targetModelReady),
                                     modifier = Modifier
                                         .fillMaxWidth()
+                                        .height(48.dp)
                                         .testTag("download_active_pair_button")
                                 ) {
                                     Icon(Icons.Filled.Download, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -335,7 +360,7 @@ fun ModelsAndCacheScreen(
                             }
                         }
 
-                        HorizontalDivider()
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
                         if (uiState.isLoadingModels || langManagerState.isRefreshing) {
                             Row(
@@ -362,39 +387,33 @@ fun ModelsAndCacheScreen(
             }
 
             item {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    shape = MaterialTheme.shapes.medium,
+                UltraGlassCard(
+                    accentColor = MaterialTheme.colorScheme.tertiary,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Icon(Icons.Filled.History, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                                Text("Son İşlem Geçmişi", style = MaterialTheme.typography.titleLarge)
-                            }
-                            if (recentJobs.isNotEmpty()) {
-                                TextButton(onClick = onClearHistory) {
-                                    Text("Temizle")
+                        StudioSectionHeader(
+                            icon = Icons.Filled.History,
+                            title = "Son İşlem Geçmişi",
+                            subtitle = "Tamamlanan APK derleme ve imzalama kayıtları",
+                            accentColor = MaterialTheme.colorScheme.tertiary,
+                            trailing = if (recentJobs.isNotEmpty()) {
+                                {
+                                    TextButton(onClick = onClearHistory) {
+                                        Text("Temizle")
+                                    }
                                 }
-                            }
-                        }
+                            } else null
+                        )
 
                         if (recentJobs.isEmpty()) {
-                            Text(
-                                text = "Henüz tamamlanmış APK çeviri kaydı bulunmuyor.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            StudioEmptyState(
+                                icon = Icons.Filled.History,
+                                title = "İşlem Geçmişi Boş",
+                                subtitle = "Henüz tamamlanmış APK çeviri kaydı bulunmuyor."
                             )
                         }
                     }
@@ -402,24 +421,37 @@ fun ModelsAndCacheScreen(
             }
 
             items(recentJobs, key = { it.id }) { job ->
-                Surface(
-                    color = MaterialTheme.colorScheme.surface,
-                    shape = MaterialTheme.shapes.small,
-                    tonalElevation = 1.dp,
+                UltraGlassCard(
+                    accentColor = StatusSuccess,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
                         modifier = Modifier.padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Text(text = job.apkFileName, style = MaterialTheme.typography.titleMedium)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = job.apkFileName,
+                                style = MaterialTheme.typography.titleMedium,
+                                modifier = Modifier.weight(1f)
+                            )
+                            UltraStatusPill(
+                                text = "${job.sourceLang.uppercase()} → ${job.targetLang.uppercase()}",
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
                         Text(
-                            text = "${job.packageName} • ${job.sourceLang.uppercase()} → ${job.targetLang.uppercase()} (${job.translatedCount} metin)",
+                            text = "${job.packageName} • ${job.translatedCount} metin çevrildi",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.primary
                         )
                         Text(
                             text = "Çıktı SHA-256: ${job.outputSha256.take(20)}... • ${dateFmt.format(Date(job.timestamp))}",
+                            fontFamily = JetBrainsMonoFontFamily,
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -440,6 +472,10 @@ private fun OfflineModelRow(
 ) {
     Surface(
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+        border = BorderStroke(
+            width = 1.dp,
+            color = if (model.isDownloaded) StatusSuccess.copy(alpha = 0.35f) else MaterialTheme.colorScheme.outlineVariant
+        ),
         shape = MaterialTheme.shapes.small,
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -478,7 +514,9 @@ private fun OfflineModelRow(
                     Spacer(Modifier.width(4.dp))
                     IconButton(
                         onClick = onDelete,
-                        modifier = Modifier.testTag("delete_model_${model.language.code}")
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("delete_model_${model.language.code}")
                     ) {
                         Icon(
                             imageVector = Icons.Filled.Delete,
@@ -490,7 +528,9 @@ private fun OfflineModelRow(
             } else {
                 OutlinedButton(
                     onClick = onDownload,
-                    modifier = Modifier.testTag("download_model_${model.language.code}")
+                    modifier = Modifier
+                        .height(48.dp)
+                        .testTag("download_model_${model.language.code}")
                 ) {
                     Icon(Icons.Filled.Download, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))

@@ -16,6 +16,7 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,17 +31,20 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.FolderZip
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Security
+import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -49,6 +53,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -58,14 +63,24 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.example.R
 import com.example.apktranslatorpro.data.local.RecentApkEntity
+import com.example.apktranslatorpro.ui.components.StudioBannerTone
+import com.example.apktranslatorpro.ui.components.StudioCalloutBanner
+import com.example.apktranslatorpro.ui.components.StudioCodeBox
+import com.example.apktranslatorpro.ui.components.StudioEmptyState
+import com.example.apktranslatorpro.ui.components.StudioMetricTile
+import com.example.apktranslatorpro.ui.components.StudioSectionHeader
+import com.example.apktranslatorpro.ui.components.UltraGlassCard
+import com.example.apktranslatorpro.ui.components.UltraStatusPill
 import com.example.apktranslatorpro.ui.viewmodel.BuildProcessUiState
 import com.example.apktranslatorpro.ui.viewmodel.MainUiState
 import com.example.ui.theme.JetBrainsMonoFontFamily
+import com.example.ui.theme.StatusSuccess
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -90,6 +105,7 @@ fun ToolkitUtilityModuleScreen(
     val context = LocalContext.current
     val workspace = buildState.workspace
     var statusMessage by remember { mutableStateOf<String?>(null) }
+    var entryQuery by remember { mutableStateOf("") }
 
     val exportZipLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/zip")
@@ -107,71 +123,135 @@ fun ToolkitUtilityModuleScreen(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .widthIn(max = 820.dp)
+                .widthIn(max = 840.dp)
                 .testTag("toolkit_util_module_${module.id}"),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item {
                 Row(
+                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    IconButton(onClick = onBackClick, modifier = Modifier.testTag("util_back_button")) {
+                    IconButton(
+                        onClick = onBackClick,
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .testTag("util_back_button")
+                    ) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Geri")
                     }
-                    Column {
-                        Text(module.titleTr, style = MaterialTheme.typography.titleLarge)
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(module.titleTr, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                         Text(
                             text = module.subtitleTr,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
+                    UltraStatusPill(
+                        text = if (module.category == ToolkitCategory.CODE_AND_APK) "KOD & APK" else "YARDIMCI",
+                        color = MaterialTheme.colorScheme.secondary
+                    )
                 }
             }
 
             statusMessage?.takeIf { it.isNotBlank() }?.let { msg ->
                 item {
-                    Surface(
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        shape = MaterialTheme.shapes.small,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(msg, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(12.dp))
-                    }
+                    StudioCalloutBanner(
+                        text = msg,
+                        tone = if (msg.contains("verilmedi", ignoreCase = true) || msg.contains("gönderilemedi", ignoreCase = true)) {
+                            StudioBannerTone.WARNING
+                        } else {
+                            StudioBannerTone.SUCCESS
+                        }
+                    )
                 }
             }
 
             when (module) {
                 ToolkitModule.DEVELOPER_BROWSER -> {
                     item {
-                        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text("Geliştirici Önbellek & APK Dosya Tarayıcısı", style = MaterialTheme.typography.titleMedium)
+                        UltraGlassCard(accentColor = MaterialTheme.colorScheme.primary) {
+                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                StudioSectionHeader(
+                                    icon = Icons.Filled.FolderOpen,
+                                    title = "APK Dosya Tarayıcısı",
+                                    subtitle = "Çıkarılmış arşiv dizinindeki tüm dosyaları arayın"
+                                )
                                 if (workspace == null) {
-                                    Text("Önce APK Decompiler modülüyle çalışma alanını çıkarın.", style = MaterialTheme.typography.bodySmall)
-                                    Button(onClick = onDecompileApk, enabled = uiState.selectedApkUri != null) {
-                                        Text("APK'yı Decompile Et")
-                                    }
+                                    StudioEmptyState(
+                                        icon = Icons.Filled.FolderOpen,
+                                        title = "Çalışma Alanı Çıkarılmadı",
+                                        subtitle = "Arşiv içeriğini taramak için önce APK'yı decompile edin.",
+                                        actionLabel = if (uiState.selectedApkUri != null) "APK'yı Decompile Et" else null,
+                                        onAction = if (uiState.selectedApkUri != null) onDecompileApk else null
+                                    )
                                 } else {
-                                    Text("Toplam Arşiv Öğesi: ${workspace.allEntries.size}", style = MaterialTheme.typography.labelMedium)
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        StudioMetricTile(
+                                            label = "Toplam Öğe",
+                                            value = "${workspace.allEntries.size}",
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        StudioMetricTile(
+                                            label = "XML",
+                                            value = "${workspace.resXmlFiles.size}",
+                                            accentColor = MaterialTheme.colorScheme.secondary,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        StudioMetricTile(
+                                            label = "DEX",
+                                            value = "${workspace.dexSummaries.size}",
+                                            accentColor = StatusSuccess,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
+                                    OutlinedTextField(
+                                        value = entryQuery,
+                                        onValueChange = { entryQuery = it },
+                                        label = { Text("Dosya Yolu Ara (örn: res/layout, assets)") },
+                                        leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                                        trailingIcon = {
+                                            if (entryQuery.isNotEmpty()) {
+                                                IconButton(
+                                                    onClick = { entryQuery = "" },
+                                                    modifier = Modifier.minimumInteractiveComponentSize()
+                                                ) {
+                                                    Icon(Icons.Filled.Close, contentDescription = "Temizle")
+                                                }
+                                            }
+                                        },
+                                        singleLine = true,
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
                                 }
                             }
                         }
                     }
                     if (workspace != null) {
-                        items(workspace.allEntries.take(150)) { entry ->
+                        val q = entryQuery.trim().lowercase()
+                        val filteredEntries = if (q.isEmpty()) {
+                            workspace.allEntries.take(150)
+                        } else {
+                            workspace.allEntries.filter { it.lowercase().contains(q) }.take(150)
+                        }
+                        items(filteredEntries) { entry ->
                             Surface(
                                 color = MaterialTheme.colorScheme.surface,
-                                shape = MaterialTheme.shapes.extraSmall,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                shape = RoundedCornerShape(10.dp),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Text(
                                     text = entry,
                                     fontFamily = JetBrainsMonoFontFamily,
                                     style = MaterialTheme.typography.labelSmall,
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp)
                                 )
                             }
                         }
@@ -180,16 +260,20 @@ fun ToolkitUtilityModuleScreen(
 
                 ToolkitModule.APK_SIGNER -> {
                     item {
-                        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Icon(Icons.Filled.Security, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                                    Text("APK Signature Scheme v1/v2/v3 İmzalayıcı", style = MaterialTheme.typography.titleMedium)
-                                }
-                                Text(
-                                    text = "Aktif PKCS#12 RSA-2048 SHA-256:\n${uiState.signerCertSha256.ifBlank { "Hazırlanıyor..." }}",
-                                    fontFamily = JetBrainsMonoFontFamily,
-                                    style = MaterialTheme.typography.labelSmall
+                        UltraGlassCard(accentColor = MaterialTheme.colorScheme.primary) {
+                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                StudioSectionHeader(
+                                    icon = Icons.Filled.Security,
+                                    title = "APK Signature Scheme v1/v2/v3",
+                                    subtitle = "Yerel PKCS#12 RSA-2048 imzalama motoru",
+                                    trailing = {
+                                        UltraStatusPill(text = "RSA-2048", color = StatusSuccess, showDot = true)
+                                    }
+                                )
+                                StudioCodeBox(
+                                    code = uiState.signerCertSha256.ifBlank { "Hazırlanıyor..." },
+                                    languageLabel = "SHA-256",
+                                    maxHeightDp = 120
                                 )
                                 Button(
                                     onClick = onRebuildAndSignApk,
@@ -208,22 +292,37 @@ fun ToolkitUtilityModuleScreen(
 
                 ToolkitModule.ZIP_MANAGER -> {
                     item {
-                        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Text("ZIP Arşiv & Proje Dışa Aktarıcı", style = MaterialTheme.typography.titleMedium)
+                        UltraGlassCard(accentColor = MaterialTheme.colorScheme.secondary) {
+                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                StudioSectionHeader(
+                                    icon = Icons.Filled.FolderZip,
+                                    title = "ZIP Arşiv & Proje Dışa Aktarıcı",
+                                    subtitle = "Çıkarılmış proje dizinini tam arşiv olarak SAF üzerinden dışa aktarın",
+                                    accentColor = MaterialTheme.colorScheme.secondary
+                                )
                                 if (workspace == null) {
-                                    Text("Çıkarılmış proje dizinini ZIP olarak dışa aktarmak için önce APK'yı decompile edin.", style = MaterialTheme.typography.bodySmall)
-                                    Button(onClick = onDecompileApk, enabled = uiState.selectedApkUri != null) {
-                                        Text("APK'yı Decompile Et")
-                                    }
+                                    StudioEmptyState(
+                                        icon = Icons.Filled.FolderZip,
+                                        title = "Decompile Çalışma Alanı Yok",
+                                        subtitle = "ZIP olarak dışa aktarmak için önce APK'yı decompile edin.",
+                                        actionLabel = if (uiState.selectedApkUri != null) "APK'yı Decompile Et" else null,
+                                        onAction = if (uiState.selectedApkUri != null) onDecompileApk else null
+                                    )
                                 } else {
-                                    Text("Hazır çalışma alanı: ${workspace.allEntries.size} giriş", style = MaterialTheme.typography.bodySmall)
+                                    StudioMetricTile(
+                                        label = "Arşivlenmeye Hazır Giriş",
+                                        value = "${workspace.allEntries.size} dosya",
+                                        accentColor = StatusSuccess,
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
                                     Button(
                                         onClick = {
                                             val pkg = uiState.apkMetadata?.packageName ?: "apk_workspace"
                                             exportZipLauncher.launch("${pkg}_decompiled.zip")
                                         },
-                                        modifier = Modifier.fillMaxWidth().testTag("export_workspace_zip_button")
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .testTag("export_workspace_zip_button")
                                     ) {
                                         Icon(Icons.Filled.FolderZip, contentDescription = null)
                                         Spacer(Modifier.width(8.dp))
@@ -238,39 +337,63 @@ fun ToolkitUtilityModuleScreen(
                 ToolkitModule.BACKUP_RESTORE -> {
                     item {
                         val fmt = remember { SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault()) }
-                        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                        UltraGlassCard(accentColor = MaterialTheme.colorScheme.primary) {
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text("Room İşlem & SHA-256 Geçmişi (${recentApks.size})", style = MaterialTheme.typography.titleMedium)
-                                    if (recentApks.isNotEmpty()) {
-                                        TextButton(onClick = onClearRecentApks) { Text("Tümünü Sil") }
+                                StudioSectionHeader(
+                                    icon = Icons.Filled.History,
+                                    title = "Room İşlem & SHA-256 Geçmişi (${recentApks.size})",
+                                    subtitle = "Cihazda işlenen son APK özetleri",
+                                    trailing = {
+                                        if (recentApks.isNotEmpty()) {
+                                            TextButton(onClick = onClearRecentApks) { Text("Tümünü Sil") }
+                                        }
                                     }
-                                }
+                                )
                                 if (recentApks.isEmpty()) {
-                                    Text("Henüz Room veritabanında kayıtlı APK geçmişi yok.", style = MaterialTheme.typography.bodySmall)
+                                    StudioEmptyState(
+                                        icon = Icons.Filled.History,
+                                        title = "Henüz Geçmiş Kaydı Yok",
+                                        subtitle = "APK açıp çevirdiğinizde SHA-256 özetleri burada listelenir."
+                                    )
                                 } else {
                                     recentApks.forEach { apk ->
-                                        HorizontalDivider()
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
-                                            horizontalArrangement = Arrangement.SpaceBetween,
-                                            verticalAlignment = Alignment.CenterVertically
+                                        Surface(
+                                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                            shape = RoundedCornerShape(12.dp),
+                                            modifier = Modifier.fillMaxWidth()
                                         ) {
-                                            Column(Modifier.weight(1f)) {
-                                                Text("${apk.appLabel} (${apk.fileName})", style = MaterialTheme.typography.titleSmall)
-                                                Text("${apk.packageName} • ${apk.lastAction}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
-                                                Text(
-                                                    text = "SHA-256: ${apk.sha256Hex.take(18)}... • ${fmt.format(Date(apk.modifiedAtMillis))}",
-                                                    fontFamily = JetBrainsMonoFontFamily,
-                                                    style = MaterialTheme.typography.labelSmall
-                                                )
-                                            }
-                                            IconButton(onClick = { onDeleteRecentApk(apk.sha256Hex) }) {
-                                                Icon(Icons.Filled.Delete, contentDescription = "Kaydı sil", tint = MaterialTheme.colorScheme.error)
+                                            Row(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(12.dp),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                                    Text(
+                                                        text = "${apk.appLabel} (${apk.fileName})",
+                                                        style = MaterialTheme.typography.titleSmall,
+                                                        fontWeight = FontWeight.SemiBold
+                                                    )
+                                                    Text(
+                                                        text = "${apk.packageName} • ${apk.lastAction}",
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        color = MaterialTheme.colorScheme.primary
+                                                    )
+                                                    Text(
+                                                        text = "SHA-256: ${apk.sha256Hex.take(18)}... • ${fmt.format(Date(apk.modifiedAtMillis))}",
+                                                        fontFamily = JetBrainsMonoFontFamily,
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                    )
+                                                }
+                                                IconButton(
+                                                    onClick = { onDeleteRecentApk(apk.sha256Hex) },
+                                                    modifier = Modifier.minimumInteractiveComponentSize()
+                                                ) {
+                                                    Icon(Icons.Filled.Delete, contentDescription = "Kaydı sil", tint = MaterialTheme.colorScheme.error)
+                                                }
                                             }
                                         }
                                     }
@@ -289,8 +412,14 @@ fun ToolkitUtilityModuleScreen(
                 ToolkitModule.TOAST_MAKER -> {
                     item {
                         var message by remember { mutableStateOf("Apk Çeviricisi Plus — Test Toast Mesajı") }
-                        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                        UltraGlassCard(accentColor = MaterialTheme.colorScheme.tertiary) {
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                StudioSectionHeader(
+                                    icon = Icons.Filled.NotificationsActive,
+                                    title = "Toast Mesajı Üretici",
+                                    subtitle = "Android sistem Toast önizlemesini anında tetikleyin",
+                                    accentColor = MaterialTheme.colorScheme.tertiary
+                                )
                                 OutlinedTextField(
                                     value = message,
                                     onValueChange = { message = it },
@@ -316,21 +445,44 @@ fun ToolkitUtilityModuleScreen(
                     item {
                         var input by remember { mutableStateOf("") }
                         var output by remember { mutableStateOf("") }
-                        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                        UltraGlassCard(accentColor = MaterialTheme.colorScheme.primary) {
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                StudioSectionHeader(
+                                    icon = Icons.Filled.Security,
+                                    title = "Base64 Encode / Decode",
+                                    subtitle = "UTF-8 metinleri hızlıca kodlayın veya çözün",
+                                    trailing = {
+                                        if (output.isNotEmpty()) {
+                                            IconButton(
+                                                onClick = {
+                                                    val next = output
+                                                    output = input
+                                                    input = next
+                                                },
+                                                modifier = Modifier.minimumInteractiveComponentSize()
+                                            ) {
+                                                Icon(Icons.Filled.SwapVert, contentDescription = "Girdi ve çıktıyı değiştir")
+                                            }
+                                        }
+                                    }
+                                )
                                 OutlinedTextField(
                                     value = input,
                                     onValueChange = { input = it },
                                     label = { Text("Girdi Metni veya Base64") },
                                     minLines = 3,
-                                    modifier = Modifier.fillMaxWidth().testTag("base64_input")
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .testTag("base64_input")
                                 )
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                     Button(
                                         onClick = {
                                             output = Base64.encodeToString(input.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
                                         },
-                                        modifier = Modifier.weight(1f).testTag("base64_encode_button")
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .testTag("base64_encode_button")
                                     ) { Text("Encode") }
                                     OutlinedButton(
                                         onClick = {
@@ -338,7 +490,9 @@ fun ToolkitUtilityModuleScreen(
                                                 String(Base64.decode(input.trim(), Base64.DEFAULT), Charsets.UTF_8)
                                             }.getOrElse { "Geçersiz Base64 verisi" }
                                         },
-                                        modifier = Modifier.weight(1f).testTag("base64_decode_button")
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .testTag("base64_decode_button")
                                     ) { Text("Decode") }
                                 }
                                 OutlinedTextField(
@@ -347,7 +501,10 @@ fun ToolkitUtilityModuleScreen(
                                     readOnly = true,
                                     label = { Text("Sonuç") },
                                     trailingIcon = {
-                                        IconButton(onClick = { copyToClipboard(context, "Base64", output); statusMessage = "Panoya kopyalandı." }) {
+                                        IconButton(
+                                            onClick = { copyToClipboard(context, "Base64", output); statusMessage = "Panoya kopyalandı." },
+                                            modifier = Modifier.minimumInteractiveComponentSize()
+                                        ) {
                                             Icon(Icons.Filled.ContentCopy, contentDescription = "Kopyala")
                                         }
                                     },
@@ -362,8 +519,28 @@ fun ToolkitUtilityModuleScreen(
                     item {
                         var input by remember { mutableStateOf("") }
                         var output by remember { mutableStateOf("") }
-                        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                        UltraGlassCard(accentColor = MaterialTheme.colorScheme.secondary) {
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                StudioSectionHeader(
+                                    icon = Icons.Filled.Security,
+                                    title = "HTML Escape / Unescape",
+                                    subtitle = "Android XML & HTML metin varlıklarını dönüştürün",
+                                    accentColor = MaterialTheme.colorScheme.secondary,
+                                    trailing = {
+                                        if (output.isNotEmpty()) {
+                                            IconButton(
+                                                onClick = {
+                                                    val next = output
+                                                    output = input
+                                                    input = next
+                                                },
+                                                modifier = Modifier.minimumInteractiveComponentSize()
+                                            ) {
+                                                Icon(Icons.Filled.SwapVert, contentDescription = "Girdi ve çıktıyı değiştir")
+                                            }
+                                        }
+                                    }
+                                )
                                 OutlinedTextField(
                                     value = input,
                                     onValueChange = { input = it },
@@ -389,7 +566,10 @@ fun ToolkitUtilityModuleScreen(
                                     readOnly = true,
                                     label = { Text("Sonuç") },
                                     trailingIcon = {
-                                        IconButton(onClick = { copyToClipboard(context, "HTML", output); statusMessage = "Panoya kopyalandı." }) {
+                                        IconButton(
+                                            onClick = { copyToClipboard(context, "HTML", output); statusMessage = "Panoya kopyalandı." },
+                                            modifier = Modifier.minimumInteractiveComponentSize()
+                                        ) {
                                             Icon(Icons.Filled.ContentCopy, contentDescription = "Kopyala")
                                         }
                                     },
@@ -443,8 +623,13 @@ private fun NotificationMakerCard(onStatus: (String) -> Unit) {
         if (granted) sendNotification() else onStatus("Bildirim izni verilmedi.")
     }
 
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+    UltraGlassCard(accentColor = MaterialTheme.colorScheme.primary) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            StudioSectionHeader(
+                icon = Icons.Filled.NotificationsActive,
+                title = "Bildirim Oluşturucu",
+                subtitle = "Bildirim kanalı ve izin akışını cihazda test edin"
+            )
             OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text("Bildirim Başlığı") }, modifier = Modifier.fillMaxWidth())
             OutlinedTextField(value = body, onValueChange = { body = it }, label = { Text("Bildirim İçeriği") }, modifier = Modifier.fillMaxWidth())
             Button(

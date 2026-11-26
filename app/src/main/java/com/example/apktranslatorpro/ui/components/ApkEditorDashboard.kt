@@ -9,6 +9,8 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,6 +27,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Build
@@ -42,6 +46,7 @@ import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -56,6 +61,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -63,6 +69,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -78,6 +85,14 @@ import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.StatusInfo
 import com.example.ui.theme.StatusSuccess
 import com.example.ui.theme.StatusWarning
+import com.example.ui.theme.studioCodeBackground
+import com.example.ui.theme.studioCodeBorderColor
+
+private val TERMINAL_PRESET_COMMANDS = listOf(
+    "pwd && id && ls -la",
+    "uname -a && getprop ro.product.cpu.abi",
+    "env | sort"
+)
 
 /**
  * APK Editor Ultra card-based dashboard managing:
@@ -159,7 +174,7 @@ fun ApkEditorDashboard(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .widthIn(max = 820.dp)
+                .widthIn(max = 840.dp)
                 .testTag("apk_editor_dashboard_list"),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -173,17 +188,20 @@ fun ApkEditorDashboard(
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.weight(1f)
                         ) {
                             IconButton(
                                 onClick = onBackClick,
-                                modifier = Modifier.testTag("dashboard_back_button")
+                                modifier = Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .testTag("dashboard_back_button")
                             ) {
                                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Geri")
                             }
                             Column {
                                 Text(
-                                    text = "APK Editor Ultra • Linux & Terminal",
+                                    text = "Linux, PRoot & Terminal",
                                     style = MaterialTheme.typography.titleLarge,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -194,8 +212,45 @@ fun ApkEditorDashboard(
                                 )
                             }
                         }
-                        UltraStatusPill(text = "ULTRA ENGINE", color = MaterialTheme.colorScheme.secondary)
+                        UltraStatusPill(
+                            text = "ULTRA ENGINE",
+                            color = MaterialTheme.colorScheme.secondary,
+                            showDot = true
+                        )
                     }
+                }
+            }
+
+            // KPI Telemetry Strip
+            item {
+                val enabledDistros = envState.distributions.count { it.isEnabled }
+                val runningSessions = envState.activeSessions.count { it.isRunning }
+                val permCount = listOf(notificationGranted, installPermissionGranted, hasSafOutputFolder).count { it }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    StudioMetricTile(
+                        label = "Aktif Distro",
+                        value = "$enabledDistros/${envState.distributions.size}",
+                        icon = Icons.Filled.Settings,
+                        accentColor = MaterialTheme.colorScheme.secondary,
+                        modifier = Modifier.weight(1f)
+                    )
+                    StudioMetricTile(
+                        label = "Aktif Kabuk",
+                        value = "$runningSessions/${envState.activeSessions.size}",
+                        icon = Icons.Filled.Terminal,
+                        accentColor = MaterialTheme.colorScheme.tertiary,
+                        modifier = Modifier.weight(1f)
+                    )
+                    StudioMetricTile(
+                        label = "Cihaz İzni",
+                        value = "$permCount/3",
+                        icon = Icons.Filled.Security,
+                        accentColor = if (permCount == 3) StatusSuccess else StatusWarning,
+                        modifier = Modifier.weight(1f)
+                    )
                 }
             }
 
@@ -234,7 +289,7 @@ fun ApkEditorDashboard(
                 )
             }
 
-            // 4. Phone Owner Runtime Permissions Card ("İZİN KENDİN İSTE TELEFON SAHİBİNDEN")
+            // 4. Phone Owner Runtime Permissions Card
             item {
                 PhoneOwnerPermissionsCard(
                     notificationGranted = notificationGranted,
@@ -287,31 +342,16 @@ private fun PackageManagementStatusCard(
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Icon(Icons.Filled.Memory, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                    Text(
-                        text = "Paket Yönetimi & İkili Durumu",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold
-                    )
+            StudioSectionHeader(
+                icon = Icons.Filled.Memory,
+                title = "Paket Yönetimi & İkili Durumu",
+                subtitle = snapshot.detailMessageTr,
+                accentColor = MaterialTheme.colorScheme.primary,
+                trailing = {
+                    UltraStatusPill(text = snapshot.health.labelTr, color = healthColor, showDot = true)
                 }
-                UltraStatusPill(text = snapshot.health.labelTr, color = healthColor)
-            }
-
-            Text(
-                text = snapshot.detailMessageTr,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
             FlowRow(
@@ -337,18 +377,11 @@ private fun PackageManagementStatusCard(
             }
 
             if (envState.lastPermissionReport != null) {
-                Surface(
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
-                    shape = MaterialTheme.shapes.small,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        text = envState.lastPermissionReport.summaryTr(),
-                        fontFamily = JetBrainsMonoFontFamily,
-                        style = MaterialTheme.typography.labelSmall,
-                        modifier = Modifier.padding(10.dp)
-                    )
-                }
+                StudioCodeBox(
+                    code = envState.lastPermissionReport.summaryTr(),
+                    languageLabel = "CHMOD +X",
+                    maxHeightDp = 180
+                )
             }
 
             Button(
@@ -390,24 +423,27 @@ private fun InstalledDistributionsCard(
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Icon(Icons.Filled.Settings, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
-                Text(
-                    text = "Kurulu Linux Dağıtımları (${distributions.count { it.isEnabled }}/${distributions.size})",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
+            StudioSectionHeader(
+                icon = Icons.Filled.Settings,
+                title = "Kurulu Linux Dağıtımları",
+                subtitle = "${distributions.count { it.isEnabled }} / ${distributions.size} dağıtım etkin",
+                accentColor = MaterialTheme.colorScheme.secondary
+            )
 
             distributions.forEach { distro ->
                 Surface(
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-                    shape = MaterialTheme.shapes.small,
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                    border = BorderStroke(
+                        width = 1.dp,
+                        color = if (distro.isEnabled) {
+                            MaterialTheme.colorScheme.secondary.copy(alpha = 0.45f)
+                        } else {
+                            MaterialTheme.colorScheme.outlineVariant
+                        }
+                    ),
+                    shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
@@ -417,7 +453,10 @@ private fun InstalledDistributionsCard(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -446,14 +485,16 @@ private fun InstalledDistributionsCard(
                                     "RootFS yolu: linux/distros/${distro.rootfsRelativePath}"
                                 },
                                 style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.tertiary
+                                color = if (distro.isRootfsPresentOnDisk) StatusSuccess else MaterialTheme.colorScheme.tertiary
                             )
                         }
 
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             IconButton(
                                 onClick = { onConfigureDistro(distro) },
-                                modifier = Modifier.testTag("configure_distro_${distro.id}")
+                                modifier = Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .testTag("configure_distro_${distro.id}")
                             ) {
                                 Icon(
                                     imageVector = Icons.Filled.Tune,
@@ -491,30 +532,21 @@ private fun ActiveTerminalSessionsCard(
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Icon(Icons.Filled.Terminal, contentDescription = null, tint = MaterialTheme.colorScheme.tertiary)
-                    Text(
-                        text = "Aktif Terminal Oturumları (${sessions.count { it.isRunning }})",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-                if (sessions.any { !it.isRunning }) {
-                    TextButton(onClick = onClearFinished) {
-                        Text("Bitenleri Temizle")
+            StudioSectionHeader(
+                icon = Icons.Filled.Terminal,
+                title = "Aktif Terminal Oturumları (${sessions.count { it.isRunning }})",
+                subtitle = "ProcessBuilder yerel kabuk yürütücüsü",
+                accentColor = MaterialTheme.colorScheme.tertiary,
+                trailing = {
+                    if (sessions.any { !it.isRunning }) {
+                        TextButton(onClick = onClearFinished) {
+                            Text("Bitenleri Temizle")
+                        }
                     }
                 }
-            }
+            )
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -532,7 +564,9 @@ private fun ActiveTerminalSessionsCard(
                 )
                 Button(
                     onClick = onStartSession,
-                    modifier = Modifier.testTag("start_terminal_session_button")
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .testTag("start_terminal_session_button")
                 ) {
                     Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(4.dp))
@@ -540,25 +574,50 @@ private fun ActiveTerminalSessionsCard(
                 }
             }
 
+            // Quick command presets
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                TERMINAL_PRESET_COMMANDS.forEach { preset ->
+                    AssistChip(
+                        onClick = { onCustomCommandChange(preset) },
+                        label = {
+                            Text(
+                                text = preset,
+                                fontFamily = JetBrainsMonoFontFamily,
+                                style = MaterialTheme.typography.labelSmall
+                            )
+                        }
+                    )
+                }
+            }
+
             AnimatedVisibility(visible = sessions.isEmpty()) {
-                Text(
-                    text = "Aktif terminal oturumu yok. Yukarıdan gerçek ProcessBuilder komutu başlatabilirsiniz.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                StudioEmptyState(
+                    icon = Icons.Filled.Terminal,
+                    title = "Aktif terminal oturumu yok",
+                    subtitle = "Yukarıdan hazır veya özel bir ProcessBuilder kabuk komutu başlatabilirsiniz."
                 )
             }
 
             sessions.forEach { session ->
                 Surface(
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
-                    shape = MaterialTheme.shapes.small,
+                    color = studioCodeBackground(),
+                    border = BorderStroke(
+                        width = 1.dp,
+                        color = if (session.isRunning) StatusSuccess.copy(alpha = 0.55f) else studioCodeBorderColor()
+                    ),
+                    shape = RoundedCornerShape(14.dp),
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("terminal_session_item_${session.id}")
                 ) {
                     Column(
                         modifier = Modifier.padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -571,11 +630,22 @@ private fun ActiveTerminalSessionsCard(
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.SemiBold
                                 )
-                                Text(
-                                    text = "${session.shellPath} • ${if (session.isRunning) "ÇALIŞIYOR" else "Bitti (kod=${session.exitCode ?: 0})"}",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = if (session.isRunning) StatusSuccess else MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    UltraStatusPill(
+                                        text = if (session.isRunning) "ÇALIŞIYOR" else "Bitti (kod=${session.exitCode ?: 0})",
+                                        color = if (session.isRunning) StatusSuccess else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        showDot = session.isRunning
+                                    )
+                                    Text(
+                                        text = session.shellPath,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontFamily = JetBrainsMonoFontFamily,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
                             }
                             if (session.isRunning) {
                                 OutlinedButton(
@@ -593,12 +663,10 @@ private fun ActiveTerminalSessionsCard(
                         }
 
                         if (session.outputLines.isNotEmpty()) {
-                            HorizontalDivider()
-                            Text(
-                                text = session.outputLines.joinToString("\n"),
-                                fontFamily = JetBrainsMonoFontFamily,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurface
+                            StudioCodeBox(
+                                code = session.outputLines.joinToString("\n"),
+                                languageLabel = session.shellPath.substringAfterLast('/'),
+                                maxHeightDp = 220
                             )
                         }
                     }
@@ -627,29 +695,19 @@ fun PhoneOwnerPermissionsCard(
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Icon(Icons.Filled.Security, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                Text(
-                    text = "Telefon Sahibi İzin Merkezi (Çalışma Zamanı)",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
-            Text(
-                text = "Google Play politikalarına tam uyumlu şekilde yalnızca gerekli sistem ve SAF izinleri kullanıcı onayıyla istenir.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+            StudioSectionHeader(
+                icon = Icons.Filled.Security,
+                title = "Telefon Sahibi İzin Merkezi",
+                subtitle = "Google Play uyumlu şekilde yalnızca gerekli çalışma zamanı ve SAF izinleri istenir.",
+                accentColor = MaterialTheme.colorScheme.primary
             )
 
             PermissionActionRow(
                 icon = Icons.Filled.NotificationsActive,
                 title = "Bildirim İzni (POST_NOTIFICATIONS)",
-                subtitle = if (notificationGranted) "Verildi — APK arka plan bildirimleri aktif" else "Arka plan APK işlem durumu için telefon sahibinden iste",
+                subtitle = if (notificationGranted) "Verildi — APK arka plan bildirimleri aktif" else "Arka plan APK işlem durumu için izin iste",
                 granted = notificationGranted,
                 buttonLabel = if (notificationGranted) "Aktif" else "İzin İste",
                 buttonTag = "request_notification_permission_button",
@@ -681,7 +739,7 @@ fun PhoneOwnerPermissionsCard(
 
 @Composable
 private fun PermissionActionRow(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: ImageVector,
     title: String,
     subtitle: String,
     granted: Boolean,
@@ -689,9 +747,11 @@ private fun PermissionActionRow(
     buttonTag: String,
     onClick: () -> Unit
 ) {
+    val accent = if (granted) StatusSuccess else MaterialTheme.colorScheme.primary
     Surface(
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-        shape = MaterialTheme.shapes.small,
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+        border = BorderStroke(1.dp, accent.copy(alpha = if (granted) 0.4f else 0.2f)),
+        shape = RoundedCornerShape(14.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
@@ -706,10 +766,10 @@ private fun PermissionActionRow(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Icon(
-                    imageVector = if (granted) Icons.Filled.CheckCircle else icon,
-                    contentDescription = title,
-                    tint = if (granted) StatusSuccess else MaterialTheme.colorScheme.primary
+                UltraIconBadge(
+                    icon = if (granted) Icons.Filled.CheckCircle else icon,
+                    accentColor = accent,
+                    contentDescription = title
                 )
                 Column {
                     Text(text = title, style = MaterialTheme.typography.titleSmall)
@@ -723,7 +783,9 @@ private fun PermissionActionRow(
             Spacer(Modifier.width(8.dp))
             OutlinedButton(
                 onClick = onClick,
-                modifier = Modifier.testTag(buttonTag)
+                modifier = Modifier
+                    .minimumInteractiveComponentSize()
+                    .testTag(buttonTag)
             ) {
                 Text(buttonLabel)
             }
@@ -775,21 +837,14 @@ private fun DistroConfigDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
-                Surface(
-                    color = MaterialTheme.colorScheme.surfaceVariant,
-                    shape = MaterialTheme.shapes.small,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    val previewLines = listOf("HOME", "PREFIX", "TMPDIR", "SHELL")
-                        .mapNotNull { key -> environmentPreview[key]?.let { "$key=$it" } }
-                        .joinToString("\n")
-                    Text(
-                        text = "Dahili ProcessBuilder Ortamı:\n$previewLines",
-                        fontFamily = JetBrainsMonoFontFamily,
-                        style = MaterialTheme.typography.labelSmall,
-                        modifier = Modifier.padding(10.dp)
-                    )
-                }
+                val previewLines = listOf("HOME", "PREFIX", "TMPDIR", "SHELL")
+                    .mapNotNull { key -> environmentPreview[key]?.let { "$key=$it" } }
+                    .joinToString("\n")
+                StudioCodeBox(
+                    code = previewLines.ifBlank { "PATH=/usr/bin:/bin" },
+                    languageLabel = "ENV",
+                    maxHeightDp = 140
+                )
             }
         },
         confirmButton = {

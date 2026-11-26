@@ -11,7 +11,6 @@ import androidx.credentials.GetCredentialRequest
 import androidx.credentials.GetCredentialResponse
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.NoCredentialException
-import com.example.R
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
@@ -50,10 +49,19 @@ object GoogleSignInHelper {
         else -> this
     }
 
+    private fun resolveDefaultWebClientId(context: Context): String {
+        val resId = context.resources.getIdentifier(
+            "default_web_client_id",
+            "string",
+            context.packageName
+        )
+        return if (resId != 0) context.getString(resId) else ""
+    }
+
     suspend fun attemptSilentSignIn(activityContext: Context): Boolean {
         val resolvedContext = activityContext.unwrapActivityOrSelf()
         return try {
-            val serverClientId = resolvedContext.getString(R.string.default_web_client_id)
+            val serverClientId = resolveDefaultWebClientId(resolvedContext)
             if (serverClientId.isBlank()) return false
 
             val credentialManager = CredentialManager.create(resolvedContext)
@@ -91,9 +99,9 @@ object GoogleSignInHelper {
     suspend fun signInInteractive(activityContext: Context): GoogleSignInOutcome {
         val resolvedContext = activityContext.unwrapActivityOrSelf()
         return try {
-            val serverClientId = resolvedContext.getString(R.string.default_web_client_id)
+            val serverClientId = resolveDefaultWebClientId(resolvedContext)
             if (serverClientId.isBlank()) {
-                return GoogleSignInOutcome.Failure("OAuth Web Client ID bulunamadı.")
+                return GoogleSignInOutcome.Failure("OAuth Web Client ID bulunamadı. Firebase yapılandırması tamamlanmalı.")
             }
 
             val credentialManager = CredentialManager.create(resolvedContext)

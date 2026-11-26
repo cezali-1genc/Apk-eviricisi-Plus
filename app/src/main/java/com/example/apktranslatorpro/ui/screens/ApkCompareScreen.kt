@@ -1,9 +1,12 @@
 package com.example.apktranslatorpro.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -14,13 +17,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Compare
 import androidx.compose.material.icons.filled.FolderOpen
+import androidx.compose.material.icons.filled.Security
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -28,6 +31,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,12 +39,21 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.apktranslatorpro.domain.model.ApkMetadata
+import com.example.apktranslatorpro.ui.components.StudioEmptyState
+import com.example.apktranslatorpro.ui.components.StudioMetricTile
+import com.example.apktranslatorpro.ui.components.StudioSectionHeader
+import com.example.apktranslatorpro.ui.components.UltraGlassCard
+import com.example.apktranslatorpro.ui.components.UltraStatusPill
 import com.example.ui.theme.JetBrainsMonoFontFamily
+import com.example.ui.theme.StatusError
+import com.example.ui.theme.StatusSuccess
+import com.example.ui.theme.StatusWarning
 
 /**
  * APK-to-APK Comparison Screen highlighting differences in metadata, SDK targets,
  * cryptographic SHA-256 digests, permissions, DEX/ZIP entries, and resource string counts.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ApkCompareScreen(
     primaryApk: ApkMetadata?,
@@ -62,37 +75,45 @@ fun ApkCompareScreen(
                 .widthIn(max = 860.dp)
                 .testTag("apk_compare_screen"),
             contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item {
                 Row(
+                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    IconButton(onClick = onBackClick, modifier = Modifier.testTag("apk_compare_back")) {
+                    IconButton(
+                        onClick = onBackClick,
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .testTag("apk_compare_back")
+                    ) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Geri")
                     }
-                    Column {
-                        Text("APK Dosya Karşılaştırma", style = MaterialTheme.typography.titleLarge)
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("APK Dosya Karşılaştırma", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                         Text(
                             text = "İki APK arasındaki sürüm, SDK, SHA-256, izin ve kaynak farklarını yan yana inceleyin.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
+                    UltraStatusPill(text = "DIFF", color = MaterialTheme.colorScheme.primary)
                 }
             }
 
             item {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    shape = MaterialTheme.shapes.medium,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
+                UltraGlassCard(accentColor = MaterialTheme.colorScheme.primary) {
                     Column(
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
+                        StudioSectionHeader(
+                            icon = Icons.Filled.Compare,
+                            title = "2. APK Dosyasını Seçin",
+                            subtitle = if (secondaryApk != null) secondaryApk.fileName else "Karşılaştırma için hedef APK seçin (SAF)"
+                        )
                         Button(
                             onClick = onPickSecondaryApkClick,
                             enabled = !isInspectingSecondary,
@@ -113,36 +134,56 @@ fun ApkCompareScreen(
 
             if (primaryApk == null || secondaryApk == null) {
                 item {
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        shape = MaterialTheme.shapes.medium,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(16.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Icon(Icons.Filled.Compare, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                            Text(
-                                text = when {
+                    UltraGlassCard(accentColor = MaterialTheme.colorScheme.secondary) {
+                        Box(modifier = Modifier.padding(16.dp)) {
+                            StudioEmptyState(
+                                icon = Icons.Filled.Compare,
+                                title = if (primaryApk == null) "1. APK Henüz Seçilmedi" else "2. APK Bekleniyor",
+                                subtitle = when {
                                     primaryApk == null -> "Önce Çalışma Alanı'ndan 1. (ana) APK'yı seçin."
                                     else -> "Karşılaştırma tablosu için yukarıdan 2. APK dosyasını seçin."
-                                },
-                                style = MaterialTheme.typography.bodyMedium
+                                }
                             )
                         }
                     }
                 }
             } else {
+                val perms1 = primaryApk.fullInspection?.usesPermissions.orEmpty().toSet()
+                val perms2 = secondaryApk.fullInspection?.usesPermissions.orEmpty().toSet()
+                val addedPerms = perms2 - perms1
+                val removedPerms = perms1 - perms2
+                val sizeDeltaKb = (secondaryApk.fileSizeBytes - primaryApk.fileSizeBytes) / 1024
+
                 item {
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        shape = MaterialTheme.shapes.medium,
-                        modifier = Modifier.fillMaxWidth()
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
+                        StudioMetricTile(
+                            label = "Boyut Farkı",
+                            value = "${if (sizeDeltaKb >= 0) "+" else ""}$sizeDeltaKb KB",
+                            accentColor = if (sizeDeltaKb == 0L) StatusSuccess else MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.weight(1f)
+                        )
+                        StudioMetricTile(
+                            label = "Eklenen İzin",
+                            value = "+${addedPerms.size}",
+                            accentColor = if (addedPerms.isEmpty()) StatusSuccess else StatusWarning,
+                            modifier = Modifier.weight(1f)
+                        )
+                        StudioMetricTile(
+                            label = "Kaldırılan İzin",
+                            value = "-${removedPerms.size}",
+                            accentColor = if (removedPerms.isEmpty()) StatusSuccess else StatusError,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+
+                item {
+                    UltraGlassCard(accentColor = MaterialTheme.colorScheme.primary) {
                         Column(
-                            modifier = Modifier.padding(14.dp),
+                            modifier = Modifier.padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             CompareRow("Özellik", "APK #1 (${primaryApk.fileName})", "APK #2 (${secondaryApk.fileName})", header = true)
@@ -160,29 +201,46 @@ fun ApkCompareScreen(
                     }
                 }
 
-                val perms1 = primaryApk.fullInspection?.usesPermissions.orEmpty().toSet()
-                val perms2 = secondaryApk.fullInspection?.usesPermissions.orEmpty().toSet()
-                val addedPerms = perms2 - perms1
-                val removedPerms = perms1 - perms2
                 item {
-                    Surface(
-                        color = MaterialTheme.colorScheme.surfaceVariant,
-                        shape = MaterialTheme.shapes.medium,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
+                    UltraGlassCard(accentColor = MaterialTheme.colorScheme.secondary) {
                         Column(
-                            modifier = Modifier.padding(14.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Text("İzin Farkları (Permissions Diff)", style = MaterialTheme.typography.titleMedium)
+                            StudioSectionHeader(
+                                icon = Icons.Filled.Security,
+                                title = "İzin Farkları (Permissions Diff)",
+                                subtitle = "+${addedPerms.size} eklendi • -${removedPerms.size} kaldırıldı",
+                                accentColor = MaterialTheme.colorScheme.secondary
+                            )
                             Text(
                                 text = "+2. APK'da Eklenen İzinler (${addedPerms.size}): ${addedPerms.joinToString { p -> p.substringAfterLast('.') }.ifEmpty { "Yok" }}",
                                 style = MaterialTheme.typography.bodySmall
                             )
+                            if (addedPerms.isNotEmpty()) {
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    addedPerms.forEach { p ->
+                                        UltraStatusPill(text = "+ ${p.substringAfterLast('.')}", color = StatusWarning)
+                                    }
+                                }
+                            }
                             Text(
                                 text = "-1. APK'da Olup 2.'de Kaldırılanlar (${removedPerms.size}): ${removedPerms.joinToString { p -> p.substringAfterLast('.') }.ifEmpty { "Yok" }}",
                                 style = MaterialTheme.typography.bodySmall
                             )
+                            if (removedPerms.isNotEmpty()) {
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    removedPerms.forEach { p ->
+                                        UltraStatusPill(text = "- ${p.substringAfterLast('.')}", color = StatusError)
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -198,21 +256,28 @@ private fun CompareRow(label: String, v1: String, v2: String, header: Boolean = 
     val style = if (header) MaterialTheme.typography.labelLarge else MaterialTheme.typography.bodySmall
     val weight = if (header) FontWeight.Bold else FontWeight.Normal
     val differs = !header && v1 != v2
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    Surface(
+        color = if (differs) StatusWarning.copy(alpha = 0.08f) else MaterialTheme.colorScheme.surface.copy(alpha = 0f),
+        border = if (differs) BorderStroke(1.dp, StatusWarning.copy(alpha = 0.25f)) else null,
+        shape = RoundedCornerShape(8.dp),
+        modifier = Modifier.fillMaxWidth()
     ) {
-        Text(label, style = style, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(0.8f))
-        Text(v1, style = style, fontWeight = weight, fontFamily = if (!header) JetBrainsMonoFontFamily else null, modifier = Modifier.weight(1f))
-        Text(
-            text = v2,
-            style = style,
-            fontWeight = weight,
-            color = if (differs) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-            fontFamily = if (!header) JetBrainsMonoFontFamily else null,
-            modifier = Modifier.weight(1f)
-        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 6.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(label, style = style, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(0.8f))
+            Text(v1, style = style, fontWeight = weight, fontFamily = if (!header) JetBrainsMonoFontFamily else null, modifier = Modifier.weight(1f))
+            Text(
+                text = v2,
+                style = style,
+                fontWeight = if (differs) FontWeight.SemiBold else weight,
+                color = if (differs) StatusWarning else MaterialTheme.colorScheme.onSurface,
+                fontFamily = if (!header) JetBrainsMonoFontFamily else null,
+                modifier = Modifier.weight(1f)
+            )
+        }
     }
 }

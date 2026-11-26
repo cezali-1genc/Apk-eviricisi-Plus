@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.activity.compose.ManagedActivityResultLauncher
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -31,6 +32,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.ui.theme.JetBrainsMonoFontFamily
+import com.example.ui.theme.StatusError
 import com.example.ui.theme.StatusSuccess
 
 @Composable
@@ -109,20 +111,22 @@ fun ApkSafFilePickerComponent(
         }
 
         if (!selectedApkUri.isNullOrBlank()) {
+            val toneColor = if (safFileVerified) StatusSuccess else StatusError
             Surface(
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+                color = toneColor.copy(alpha = 0.1f),
+                border = BorderStroke(1.dp, toneColor.copy(alpha = 0.35f)),
                 shape = MaterialTheme.shapes.small,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
-                    modifier = Modifier.padding(10.dp),
+                    modifier = Modifier.padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Icon(
                         imageVector = if (safFileVerified) Icons.Filled.CheckCircle else Icons.Filled.Warning,
                         contentDescription = null,
-                        tint = if (safFileVerified) StatusSuccess else MaterialTheme.colorScheme.error,
+                        tint = toneColor,
                         modifier = Modifier.size(18.dp)
                     )
                     Column(modifier = Modifier.weight(1f)) {
@@ -133,7 +137,7 @@ fun ApkSafFilePickerComponent(
                                 safVerificationSummary.ifBlank { "SAF URI doğrulaması bekleniyor" }
                             },
                             style = MaterialTheme.typography.labelMedium,
-                            color = if (safFileVerified) StatusSuccess else MaterialTheme.colorScheme.error
+                            color = toneColor
                         )
                         Text(
                             text = selectedApkUri,

@@ -4,6 +4,8 @@ import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -16,20 +18,27 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Code
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FolderOpen
+import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -39,6 +48,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,16 +56,30 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.apktranslatorpro.ui.components.SmaliSyntaxHighlighter
+import com.example.apktranslatorpro.ui.components.StudioBannerTone
+import com.example.apktranslatorpro.ui.components.StudioCalloutBanner
+import com.example.apktranslatorpro.ui.components.StudioCodeBox
+import com.example.apktranslatorpro.ui.components.StudioEmptyState
+import com.example.apktranslatorpro.ui.components.StudioMetricTile
+import com.example.apktranslatorpro.ui.components.StudioSectionHeader
+import com.example.apktranslatorpro.ui.components.UltraGlassCard
+import com.example.apktranslatorpro.ui.components.UltraStatusPill
 import com.example.apktranslatorpro.ui.viewmodel.BuildProcessUiState
 import com.example.apktranslatorpro.ui.viewmodel.MainUiState
 import com.example.ui.theme.AppThemeMode
 import com.example.ui.theme.JetBrainsMonoFontFamily
+import com.example.ui.theme.StatusSuccess
+import com.example.ui.theme.studioCodeBackground
+import com.example.ui.theme.studioCodeBorderColor
 import java.io.File
 
 @Composable
@@ -83,6 +107,7 @@ fun ToolkitCodeEditorModuleScreen(
     }
 
     var statusNote by remember { mutableStateOf<String?>(null) }
+    var classSearchQuery by remember { mutableStateOf("") }
 
     val exportPatchLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json")
@@ -119,50 +144,69 @@ fun ToolkitCodeEditorModuleScreen(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .widthIn(max = 820.dp)
+                .widthIn(max = 840.dp)
                 .testTag("toolkit_code_module_${module.id}"),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item {
                 Row(
+                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    IconButton(onClick = onBackClick, modifier = Modifier.testTag("module_back_button")) {
+                    IconButton(
+                        onClick = onBackClick,
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .testTag("module_back_button")
+                    ) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Geri")
                     }
-                    Column {
-                        Text(module.titleTr, style = MaterialTheme.typography.titleLarge)
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(module.titleTr, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                         Text(
                             text = module.subtitleTr,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
+                    UltraStatusPill(
+                        text = if (module.category == ToolkitCategory.CODE_AND_APK) "KOD & APK" else "YARDIMCI",
+                        color = MaterialTheme.colorScheme.primary
+                    )
                 }
             }
 
             statusNote?.takeIf { it.isNotBlank() }?.let { note ->
                 item {
-                    Surface(
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        shape = MaterialTheme.shapes.small,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(note, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(12.dp))
-                    }
+                    StudioCalloutBanner(
+                        text = note,
+                        tone = if (note.contains("kaydedilemedi", ignoreCase = true)) {
+                            StudioBannerTone.ERROR
+                        } else {
+                            StudioBannerTone.SUCCESS
+                        }
+                    )
                 }
             }
 
             when (module) {
                 ToolkitModule.SIMPLE_EDIT -> {
                     item {
-                        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Text("Hızlı APK Metin & Uygulama Adı Düzenleyici", style = MaterialTheme.typography.titleMedium)
+                        UltraGlassCard(accentColor = MaterialTheme.colorScheme.primary) {
+                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                StudioSectionHeader(
+                                    icon = Icons.Filled.Edit,
+                                    title = "Hızlı APK Metin Düzenleyici",
+                                    subtitle = "En çok kullanılan string kaynaklarını doğrudan güncelleyin"
+                                )
                                 if (uiState.resources.isEmpty()) {
-                                    Text("Önce Çalışma sekmesinden bir APK seçin.", style = MaterialTheme.typography.bodySmall)
+                                    StudioEmptyState(
+                                        icon = Icons.Filled.FolderOpen,
+                                        title = "Henüz APK yüklenmedi",
+                                        subtitle = "Hızlı metin düzenleme için önce Çalıştır sekmesinden bir APK seçin."
+                                    )
                                 } else {
                                     uiState.resources.take(15).forEach { entry ->
                                         var draft by remember(entry.uniqueKey, entry.translatedText) {
@@ -192,30 +236,55 @@ fun ToolkitCodeEditorModuleScreen(
 
                 ToolkitModule.APK_DECOMPILER -> {
                     item {
-                        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Text("Apktool Önbellek Çözümleyici", style = MaterialTheme.typography.titleMedium)
-                                Text(
-                                    text = "Seçili APK'yı geçici önbelleğe çıkarır: resources.arsc, AndroidManifest.xml, res/*.xml ve classes*.dex -> Smali.",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                        UltraGlassCard(accentColor = MaterialTheme.colorScheme.primary) {
+                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                StudioSectionHeader(
+                                    icon = Icons.Filled.FolderOpen,
+                                    title = "Apktool Önbellek Çözümleyici",
+                                    subtitle = "resources.arsc, AndroidManifest.xml, res/*.xml ve classes*.dex çıkarımı"
                                 )
                                 Button(
                                     onClick = onDecompileApk,
                                     enabled = uiState.selectedApkUri != null && !buildState.isBusy,
-                                    modifier = Modifier.fillMaxWidth().testTag("run_decompile_button")
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .testTag("run_decompile_button")
                                 ) {
                                     Icon(Icons.Filled.FolderOpen, contentDescription = null)
                                     Spacer(Modifier.width(8.dp))
                                     Text("APK'yı Decompile Et")
                                 }
                                 if (workspace != null) {
-                                    HorizontalDivider()
-                                    Text("Çıkarılan Dizin: ${workspace.workDir.absolutePath}", fontFamily = JetBrainsMonoFontFamily, style = MaterialTheme.typography.labelSmall)
-                                    Text("• ${workspace.resXmlFiles.size} XML kaynağı", style = MaterialTheme.typography.bodySmall)
-                                    Text("• ${workspace.smaliFiles.size} Smali sınıfı", style = MaterialTheme.typography.bodySmall)
-                                    Text("• ${workspace.dexSummaries.size} DEX arşivi", style = MaterialTheme.typography.bodySmall)
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        StudioMetricTile(
+                                            label = "XML",
+                                            value = "${workspace.resXmlFiles.size}",
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        StudioMetricTile(
+                                            label = "Smali",
+                                            value = "${workspace.smaliFiles.size}",
+                                            accentColor = MaterialTheme.colorScheme.secondary,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        StudioMetricTile(
+                                            label = "DEX",
+                                            value = "${workspace.dexSummaries.size}",
+                                            accentColor = StatusSuccess,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
+                                    StudioCodeBox(
+                                        code = workspace.workDir.absolutePath,
+                                        languageLabel = "CACHE DIR",
+                                        maxHeightDp = 96
+                                    )
                                     OutlinedButton(onClick = onOpenXmlEditor, modifier = Modifier.fillMaxWidth()) {
+                                        Icon(Icons.Filled.Code, contentDescription = null, modifier = Modifier.size(18.dp))
+                                        Spacer(Modifier.width(8.dp))
                                         Text("XML Editörü Aç")
                                     }
                                 }
@@ -226,17 +295,20 @@ fun ToolkitCodeEditorModuleScreen(
 
                 ToolkitModule.APK_REBUILDER -> {
                     item {
-                        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Text("APK Yeniden Derleme & İmzalama", style = MaterialTheme.typography.titleMedium)
-                                Text(
-                                    text = "Güncel çeviri ve XML değişiklikleriyle resources.arsc yeniden oluşturulur, zipalign uygulanır ve RSA-2048 v1/v2/v3 ile imzalanır.",
-                                    style = MaterialTheme.typography.bodySmall
+                        UltraGlassCard(accentColor = MaterialTheme.colorScheme.secondary) {
+                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                StudioSectionHeader(
+                                    icon = Icons.Filled.Build,
+                                    title = "APK Yeniden Derleme & İmzalama",
+                                    subtitle = "resources.arsc derlemesi + zipalign + RSA-2048 v1/v2/v3 imzalama",
+                                    accentColor = MaterialTheme.colorScheme.secondary
                                 )
                                 Button(
                                     onClick = onRebuildApk,
                                     enabled = uiState.apkMetadata != null && !uiState.isRunning,
-                                    modifier = Modifier.fillMaxWidth().testTag("run_rebuild_button")
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .testTag("run_rebuild_button")
                                 ) {
                                     Icon(Icons.Filled.Build, contentDescription = null)
                                     Spacer(Modifier.width(8.dp))
@@ -269,35 +341,79 @@ fun ToolkitCodeEditorModuleScreen(
                             )
                         }
                     } else {
+                        item {
+                            OutlinedTextField(
+                                value = classSearchQuery,
+                                onValueChange = { classSearchQuery = it },
+                                label = { Text("Sınıf veya Paket Filtrele (örn: MainActivity)") },
+                                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                                trailingIcon = {
+                                    if (classSearchQuery.isNotEmpty()) {
+                                        IconButton(
+                                            onClick = { classSearchQuery = "" },
+                                            modifier = Modifier.minimumInteractiveComponentSize()
+                                        ) {
+                                            Icon(Icons.Filled.Close, contentDescription = "Aramayı temizle")
+                                        }
+                                    }
+                                },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
                         workspace.dexSummaries.forEach { summary ->
+                            val q = classSearchQuery.trim().lowercase()
+                            val filteredClasses = if (q.isEmpty()) {
+                                summary.classes.take(20)
+                            } else {
+                                summary.classes.filter { it.descriptor.lowercase().contains(q) }.take(20)
+                            }
                             item {
-                                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-                                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        Text(
-                                            text = "${summary.dexName} • DEX ${summary.version} • ${summary.classCount} Sınıf • ${summary.methodCount} Metot",
-                                            style = MaterialTheme.typography.titleMedium
+                                UltraGlassCard(accentColor = MaterialTheme.colorScheme.primary) {
+                                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                        StudioSectionHeader(
+                                            icon = Icons.Filled.Memory,
+                                            title = "${summary.dexName} • DEX ${summary.version}",
+                                            subtitle = "${summary.classCount} Sınıf • ${summary.methodCount} Metot"
                                         )
-                                        Text(
-                                            text = "${summary.stringCount} dize • ${summary.typeCount} tip",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.primary
-                                        )
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            StudioMetricTile(
+                                                label = "Sınıf",
+                                                value = "${summary.classCount}",
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                            StudioMetricTile(
+                                                label = "Metot",
+                                                value = "${summary.methodCount}",
+                                                accentColor = MaterialTheme.colorScheme.secondary,
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                            StudioMetricTile(
+                                                label = "Dize",
+                                                value = "${summary.stringCount}",
+                                                accentColor = StatusSuccess,
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                        }
                                     }
                                 }
                             }
-                            items(summary.classes.take(20)) { cls ->
-                                Surface(
-                                    color = MaterialTheme.colorScheme.surface,
-                                    shape = MaterialTheme.shapes.small,
-                                    tonalElevation = 1.dp,
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        Text(cls.descriptor, fontFamily = JetBrainsMonoFontFamily, style = MaterialTheme.typography.titleSmall)
+                            items(filteredClasses) { cls ->
+                                UltraGlassCard(accentColor = MaterialTheme.colorScheme.outline) {
+                                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                         Text(
-                                            text = if (module == ToolkitModule.JAVA_VIEWER) cls.javaSource else cls.smaliSource,
+                                            text = cls.descriptor,
                                             fontFamily = JetBrainsMonoFontFamily,
-                                            style = MaterialTheme.typography.labelSmall
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                        StudioCodeBox(
+                                            code = if (module == ToolkitModule.JAVA_VIEWER) cls.javaSource else cls.smaliSource,
+                                            languageLabel = if (module == ToolkitModule.JAVA_VIEWER) "JAVA" else "SMALI",
+                                            maxHeightDp = 240
                                         )
                                     }
                                 }
@@ -323,13 +439,22 @@ fun ToolkitCodeEditorModuleScreen(
 
                 ToolkitModule.PATCH_CREATOR -> {
                     item {
-                        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                val changed = uiState.resources.filter { it.translatedText.isNotBlank() && it.translatedText != it.originalText }
-                                Text("Yama (Patch) Oluşturucu", style = MaterialTheme.typography.titleMedium)
-                                Text(
-                                    text = "Mevcut oturumda değişiklik yapılmış metin sayısı: ${changed.size}",
-                                    style = MaterialTheme.typography.bodySmall
+                        UltraGlassCard(accentColor = MaterialTheme.colorScheme.tertiary) {
+                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                val changed = uiState.resources.filter {
+                                    it.translatedText.isNotBlank() && it.translatedText != it.originalText
+                                }
+                                StudioSectionHeader(
+                                    icon = Icons.Filled.Download,
+                                    title = "Yama (Patch) Oluşturucu",
+                                    subtitle = "Çeviri farklarını taşınabilir JSON yaması olarak dışa aktarın",
+                                    accentColor = MaterialTheme.colorScheme.tertiary,
+                                    trailing = {
+                                        UltraStatusPill(
+                                            text = "${changed.size} kayıt",
+                                            color = if (changed.isNotEmpty()) StatusSuccess else MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
                                 )
                                 Button(
                                     onClick = {
@@ -337,7 +462,9 @@ fun ToolkitCodeEditorModuleScreen(
                                         exportPatchLauncher.launch("${pkg}_translation_patch.json")
                                     },
                                     enabled = changed.isNotEmpty(),
-                                    modifier = Modifier.fillMaxWidth().testTag("export_patch_button")
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .testTag("export_patch_button")
                                 ) {
                                     Icon(Icons.Filled.Download, contentDescription = null)
                                     Spacer(Modifier.width(8.dp))
@@ -362,15 +489,15 @@ private fun RequireDecompileCard(
     isBusy: Boolean,
     onDecompileApk: () -> Unit
 ) {
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Önce APK'yı Decompile Edin", style = MaterialTheme.typography.titleMedium)
-            Text("DEX, Smali, Java ve Manifest önbellek dosyalarını incelemek için decompile işlemini başlatın.", style = MaterialTheme.typography.bodySmall)
-            Button(onClick = onDecompileApk, enabled = hasApk && !isBusy, modifier = Modifier.fillMaxWidth()) {
-                Icon(Icons.Filled.FolderOpen, contentDescription = null)
-                Spacer(Modifier.width(8.dp))
-                Text(if (hasApk) "APK'yı Decompile Et" else "Önce APK Seçin")
-            }
+    UltraGlassCard(accentColor = MaterialTheme.colorScheme.primary) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            StudioEmptyState(
+                icon = Icons.Filled.FolderOpen,
+                title = "Önce APK'yı Decompile Edin",
+                subtitle = "DEX, Smali, Java ve Manifest önbellek dosyalarını incelemek için decompile işlemini başlatın.",
+                actionLabel = if (hasApk && !isBusy) "APK'yı Decompile Et" else null,
+                onAction = if (hasApk && !isBusy) onDecompileApk else null
+            )
         }
     }
 }
@@ -405,16 +532,29 @@ private fun SmaliEditorCard(
     }
     var editMode by remember { mutableStateOf(false) }
 
+    val clipboard = LocalClipboardManager.current
+    var copied by remember(codeText) { mutableStateOf(false) }
+    val lineCount = remember(codeText) { if (codeText.isEmpty()) 0 else codeText.count { it == '\n' } + 1 }
+
     val scheme = if (isDark) SmaliSyntaxHighlighter.DarkSmaliScheme else SmaliSyntaxHighlighter.LightSmaliScheme
     val highlighted = remember(codeText, scheme) {
         SmaliSyntaxHighlighter.highlight(codeText, scheme)
     }
 
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    UltraGlassCard(accentColor = MaterialTheme.colorScheme.secondary) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            StudioSectionHeader(
+                icon = Icons.Filled.Code,
+                title = "Smali Editörü & Sözdizimi Vurgulama",
+                subtitle = if (files.isNotEmpty()) "${files.size} Smali dosyası yüklü" else "Örnek önizleme modu",
+                accentColor = MaterialTheme.colorScheme.secondary
+            )
+
             if (files.isNotEmpty()) {
                 Row(
-                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     files.take(25).forEach { file ->
@@ -430,7 +570,7 @@ private fun SmaliEditorCard(
                 }
             } else {
                 OutlinedButton(onClick = onDecompileApk, enabled = hasApk, modifier = Modifier.fillMaxWidth()) {
-                    Text("Seçili APK'dan Gerçek Smali Sınıflarını Çıkar (Aşağıdaki sözdizimi önizlemesi aktif)")
+                    Text("Seçili APK'dan Gerçek Smali Sınıflarını Çıkar")
                 }
             }
 
@@ -446,28 +586,74 @@ private fun SmaliEditorCard(
                     textStyle = TextStyle(fontFamily = JetBrainsMonoFontFamily, fontSize = 12.sp),
                     minLines = 12,
                     maxLines = 22,
-                    modifier = Modifier.fillMaxWidth().testTag("smali_editor_input")
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("smali_editor_input")
                 )
             } else {
                 Surface(
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
-                    shape = MaterialTheme.shapes.small,
-                    modifier = Modifier.fillMaxWidth().testTag("smali_highlighted_code")
+                    color = studioCodeBackground(),
+                    border = BorderStroke(1.dp, studioCodeBorderColor()),
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("smali_highlighted_code")
                 ) {
-                    Text(
-                        text = highlighted,
-                        fontFamily = JetBrainsMonoFontFamily,
-                        fontSize = 12.sp,
-                        lineHeight = 18.sp,
-                        modifier = Modifier.padding(12.dp).horizontalScroll(rememberScrollState())
-                    )
+                    Column {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f))
+                                .padding(horizontal = 12.dp, vertical = 6.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                UltraStatusPill(text = "SMALI", color = MaterialTheme.colorScheme.secondary)
+                                Text(
+                                    text = "$lineCount satır",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            IconButton(
+                                onClick = {
+                                    clipboard.setText(AnnotatedString(codeText))
+                                    copied = true
+                                },
+                                modifier = Modifier.minimumInteractiveComponentSize()
+                            ) {
+                                Icon(
+                                    imageVector = if (copied) Icons.Filled.Check else Icons.Filled.ContentCopy,
+                                    contentDescription = "Kodu kopyala",
+                                    tint = if (copied) StatusSuccess else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                        }
+                        HorizontalDivider(color = studioCodeBorderColor())
+                        Text(
+                            text = highlighted,
+                            fontFamily = JetBrainsMonoFontFamily,
+                            fontSize = 12.sp,
+                            lineHeight = 18.sp,
+                            modifier = Modifier
+                                .padding(12.dp)
+                                .horizontalScroll(rememberScrollState())
+                        )
+                    }
                 }
             }
 
             selectedFile?.let { fileToSave ->
                 Button(
                     onClick = { onSaveSmali(fileToSave, codeText) },
-                    modifier = Modifier.fillMaxWidth().testTag("save_smali_button")
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("save_smali_button")
                 ) {
                     Icon(Icons.Filled.Save, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
@@ -490,12 +676,16 @@ private fun StringCreatorCard(
     var keyValue by remember { mutableStateOf("") }
     val stringsFile = workspace?.resXmlFiles?.firstOrNull { it.name == "strings.xml" }
 
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Yeni <string> Kaynağı Oluştur", style = MaterialTheme.typography.titleMedium)
-            if (stringsFile == null) {
-                RequireDecompileCard(hasApk = hasApk, isBusy = isBusy, onDecompileApk = onDecompileApk)
-            } else {
+    if (stringsFile == null) {
+        RequireDecompileCard(hasApk = hasApk, isBusy = isBusy, onDecompileApk = onDecompileApk)
+    } else {
+        UltraGlassCard(accentColor = MaterialTheme.colorScheme.primary) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                StudioSectionHeader(
+                    icon = Icons.Filled.Code,
+                    title = "Yeni <string> Kaynağı Oluştur",
+                    subtitle = "Geçerli XML kaçış karakterleriyle doğrudan strings.xml içine eklenir"
+                )
                 OutlinedTextField(
                     value = keyName,
                     onValueChange = { keyName = it },
@@ -526,6 +716,8 @@ private fun StringCreatorCard(
                     enabled = Regex("^[A-Za-z_][A-Za-z0-9_]*$").matches(keyName.trim()) && keyValue.isNotBlank(),
                     modifier = Modifier.fillMaxWidth()
                 ) {
+                    Icon(Icons.Filled.Save, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
                     Text("strings.xml Dosyasına Ekle")
                 }
             }

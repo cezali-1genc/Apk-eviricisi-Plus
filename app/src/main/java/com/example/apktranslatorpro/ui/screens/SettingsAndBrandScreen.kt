@@ -8,10 +8,13 @@ import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -24,6 +27,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.CloudQueue
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Info
@@ -35,8 +39,6 @@ import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -70,11 +72,20 @@ import com.example.apktranslatorpro.data.local.AppUserSettings
 import com.example.apktranslatorpro.domain.model.OnlineApiConfig
 import com.example.apktranslatorpro.domain.model.OnlineProviderPreset
 import com.example.apktranslatorpro.ui.components.PhoneOwnerPermissionsCard
+import com.example.apktranslatorpro.ui.components.StudioBannerTone
+import com.example.apktranslatorpro.ui.components.StudioCalloutBanner
+import com.example.apktranslatorpro.ui.components.StudioSectionHeader
 import com.example.apktranslatorpro.ui.components.UltraGlassCard
+import com.example.apktranslatorpro.ui.components.UltraStatusPill
 import com.example.apktranslatorpro.ui.viewmodel.LinuxEnvUiState
 import com.example.apktranslatorpro.ui.viewmodel.MainUiState
 import com.example.ui.theme.AppThemeMode
+import com.example.ui.theme.JetBrainsMonoFontFamily
+import com.example.ui.theme.StatusInfo
+import com.example.ui.theme.StatusSuccess
+import com.example.ui.theme.StatusWarning
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsAndBrandScreen(
     uiState: MainUiState,
@@ -137,40 +148,40 @@ fun SettingsAndBrandScreen(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .widthIn(max = 760.dp)
+                .widthIn(max = 780.dp)
                 .testTag("settings_lazy_list"),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             item {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    shape = MaterialTheme.shapes.medium,
+                UltraGlassCard(
+                    accentColor = if (isGuestMode) StatusWarning else StatusSuccess,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         if (isGuestMode) {
-                            Text(
-                                text = stringResource(
+                            StudioSectionHeader(
+                                icon = Icons.Filled.AccountCircle,
+                                title = stringResource(
                                     R.string.guest_mode_badge,
                                     settings.guestTranslationsUsed,
                                     AppUserSettings.MAX_GUEST_TRIAL_TRANSLATIONS
                                 ),
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                            Text(
-                                text = "Deneme erişiminde toplam 2 APK çevirisi yapılabilir. Bulut senkronizasyonu ve sınırsız çeviri için Google ile giriş yapın.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                subtitle = "Deneme erişiminde toplam 2 APK çevirisi yapılabilir.",
+                                accentColor = StatusWarning,
+                                trailing = {
+                                    UltraStatusPill(text = "Deneme", color = StatusWarning, showDot = true)
+                                }
                             )
                             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Button(
                                     onClick = onUpgradeGuestToGoogleClick,
-                                    modifier = Modifier.testTag("guest_upgrade_google_button")
+                                    modifier = Modifier
+                                        .height(48.dp)
+                                        .testTag("guest_upgrade_google_button")
                                 ) {
                                     Icon(Icons.Filled.VerifiedUser, contentDescription = null)
                                     Spacer(Modifier.width(6.dp))
@@ -178,27 +189,28 @@ fun SettingsAndBrandScreen(
                                 }
                                 OutlinedButton(
                                     onClick = onSignOutClick,
-                                    modifier = Modifier.testTag("sign_out_button")
+                                    modifier = Modifier
+                                        .height(48.dp)
+                                        .testTag("sign_out_button")
                                 ) {
                                     Text(stringResource(R.string.action_exit_guest))
                                 }
                             }
                         } else if (userDisplayName.isNotBlank() || !userEmail.isNullOrBlank()) {
-                            Text("Google Hesabı & Bulut Senkronizasyonu", style = MaterialTheme.typography.titleLarge)
-                            Text(
-                                text = userDisplayName.ifBlank { "Oturum Açık" },
-                                style = MaterialTheme.typography.titleSmall
+                            StudioSectionHeader(
+                                icon = Icons.Filled.AccountCircle,
+                                title = userDisplayName.ifBlank { "Oturum Açık" },
+                                subtitle = userEmail ?: "Google Hesabı & Bulut Senkronizasyonu",
+                                accentColor = StatusSuccess,
+                                trailing = {
+                                    UltraStatusPill(text = "Cloud Sync", color = StatusSuccess, showDot = true)
+                                }
                             )
-                            if (!userEmail.isNullOrBlank()) {
-                                Text(
-                                    text = userEmail,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
                             OutlinedButton(
                                 onClick = onSignOutClick,
-                                modifier = Modifier.testTag("sign_out_button")
+                                modifier = Modifier
+                                    .height(48.dp)
+                                    .testTag("sign_out_button")
                             ) {
                                 Text("Hesaptan Çıkış Yap")
                             }
@@ -208,22 +220,20 @@ fun SettingsAndBrandScreen(
             }
 
             item {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    shape = MaterialTheme.shapes.medium,
+                UltraGlassCard(
+                    accentColor = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Icon(Icons.Filled.Translate, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                            Text(stringResource(R.string.settings_app_language_title), style = MaterialTheme.typography.titleLarge)
-                        }
+                        StudioSectionHeader(
+                            icon = Icons.Filled.Translate,
+                            title = stringResource(R.string.settings_app_language_title),
+                            subtitle = "Anlık arayüz yerelleştirmesi",
+                            accentColor = MaterialTheme.colorScheme.primary
+                        )
                         SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                             AppUiLanguage.entries.forEachIndexed { idx, lang ->
                                 SegmentedButton(
@@ -241,22 +251,20 @@ fun SettingsAndBrandScreen(
             }
 
             item {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    shape = MaterialTheme.shapes.medium,
+                UltraGlassCard(
+                    accentColor = MaterialTheme.colorScheme.secondary,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Icon(Icons.Filled.DarkMode, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                            Text("Görünüm ve Tema", style = MaterialTheme.typography.titleLarge)
-                        }
+                        StudioSectionHeader(
+                            icon = Icons.Filled.DarkMode,
+                            title = "Görünüm ve Tema",
+                            subtitle = "Karanlık Obsidian Studio, Aydınlık veya Sistem",
+                            accentColor = MaterialTheme.colorScheme.secondary
+                        )
                         SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                             AppThemeMode.entries.forEachIndexed { idx, mode ->
                                 SegmentedButton(
@@ -274,26 +282,19 @@ fun SettingsAndBrandScreen(
             }
 
             item {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    shape = MaterialTheme.shapes.medium,
+                UltraGlassCard(
+                    accentColor = StatusInfo,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Icon(Icons.Filled.CloudQueue, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                            Text("Çevrimiçi Çeviri API Yapılandırması", style = MaterialTheme.typography.titleLarge)
-                        }
-                        Text(
-                            text = "API adresi ve anahtarı cihazınızda Android Keystore AES-256-GCM ile şifrelenerek saklanır.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        StudioSectionHeader(
+                            icon = Icons.Filled.CloudQueue,
+                            title = "Çevrimiçi Çeviri API Yapılandırması",
+                            subtitle = "Android Keystore AES-256-GCM ile şifrelenerek saklanır",
+                            accentColor = StatusInfo
                         )
 
                         Row(
@@ -351,11 +352,21 @@ fun SettingsAndBrandScreen(
                                 .testTag("api_key_input")
                         )
 
-                        if (selectedPreset == OnlineProviderPreset.CUSTOM_JSON) {
+                        if (selectedPreset == OnlineProviderPreset.CUSTOM_JSON ||
+                            selectedPreset == OnlineProviderPreset.MICROSOFT_TRANSLATOR
+                        ) {
                             OutlinedTextField(
                                 value = customHeader,
                                 onValueChange = { customHeader = it },
-                                label = { Text("Yetkilendirme Başlık Adı (örn: Authorization veya X-API-Key)") },
+                                label = {
+                                    Text(
+                                        if (selectedPreset == OnlineProviderPreset.MICROSOFT_TRANSLATOR) {
+                                            "Azure Bölgesi (örn: westeurope, global — Ocp-Apim-Subscription-Region)"
+                                        } else {
+                                            "Yetkilendirme Başlık Adı (örn: Authorization veya X-API-Key)"
+                                        }
+                                    )
+                                },
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth()
                             )
@@ -376,6 +387,7 @@ fun SettingsAndBrandScreen(
                                 onClick = { onSaveOnlineApiConfig(draftConfig) },
                                 modifier = Modifier
                                     .weight(1f)
+                                    .height(48.dp)
                                     .testTag("save_api_config_button")
                             ) {
                                 Text("Şifreli Kaydet")
@@ -385,6 +397,7 @@ fun SettingsAndBrandScreen(
                                 enabled = !uiState.isTestingApi,
                                 modifier = Modifier
                                     .weight(1f)
+                                    .height(48.dp)
                                     .testTag("test_api_button")
                             ) {
                                 Text(if (uiState.isTestingApi) "Test Ediliyor..." else "Bağlantıyı Test Et")
@@ -392,58 +405,52 @@ fun SettingsAndBrandScreen(
                         }
 
                         if (!uiState.apiTestMessage.isNullOrBlank()) {
-                            Surface(
-                                color = MaterialTheme.colorScheme.surfaceVariant,
-                                shape = MaterialTheme.shapes.small,
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Text(
-                                    text = uiState.apiTestMessage,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    modifier = Modifier.padding(10.dp)
-                                )
-                            }
+                            StudioCalloutBanner(
+                                text = uiState.apiTestMessage,
+                                tone = if (uiState.apiTestMessage.contains("başarılı", ignoreCase = true)) {
+                                    StudioBannerTone.SUCCESS
+                                } else {
+                                    StudioBannerTone.INFO
+                                }
+                            )
                         }
                     }
                 }
             }
 
             item {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    shape = MaterialTheme.shapes.medium,
+                UltraGlassCard(
+                    accentColor = MaterialTheme.colorScheme.tertiary,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Icon(Icons.Filled.Key, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                            Text("Yerel APK İmzalama Anahtarı (PKCS#12)", style = MaterialTheme.typography.titleLarge)
-                        }
-                        Text(
-                            text = "Çıktı APK dosyaları cihazınızda üretilen RSA-2048 X.509 sertifikasıyla APK Signature Scheme v1, v2 ve v3 üzerinden imzalanır.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        StudioSectionHeader(
+                            icon = Icons.Filled.Key,
+                            title = "Yerel APK İmzalama Anahtarı (PKCS#12)",
+                            subtitle = "RSA-2048 X.509 sertifikasıyla APK Signature Scheme v1/v2/v3",
+                            accentColor = MaterialTheme.colorScheme.tertiary
                         )
                         Surface(
-                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                             shape = MaterialTheme.shapes.small,
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Text(
                                 text = "Sertifika SHA-256:\n${uiState.signerCertSha256.ifBlank { "Henüz oluşturulmadı" }}",
+                                fontFamily = JetBrainsMonoFontFamily,
                                 style = MaterialTheme.typography.labelSmall,
-                                modifier = Modifier.padding(10.dp)
+                                modifier = Modifier.padding(12.dp)
                             )
                         }
                         OutlinedButton(
                             onClick = onRegenerateSignerKey,
-                            modifier = Modifier.testTag("regenerate_key_button")
+                            modifier = Modifier
+                                .height(48.dp)
+                                .testTag("regenerate_key_button")
                         ) {
                             Icon(Icons.Filled.Refresh, contentDescription = null)
                             Spacer(Modifier.width(8.dp))
@@ -488,17 +495,11 @@ fun SettingsAndBrandScreen(
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Icon(Icons.Filled.Terminal, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
-                            Text("Terminal, Termux, Nix & AndroidIDE Ortamı", style = MaterialTheme.typography.titleLarge)
-                        }
-                        Text(
-                            text = linuxEnvState.serviceSnapshot.detailMessageTr,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        StudioSectionHeader(
+                            icon = Icons.Filled.Terminal,
+                            title = "Terminal, Termux, Nix & AndroidIDE Ortamı",
+                            subtitle = linuxEnvState.serviceSnapshot.detailMessageTr,
+                            accentColor = MaterialTheme.colorScheme.secondary
                         )
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -506,7 +507,9 @@ fun SettingsAndBrandScreen(
                         ) {
                             Button(
                                 onClick = onRunPermissionFixer,
-                                modifier = Modifier.weight(1f)
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(48.dp)
                             ) {
                                 Text("İzinleri Onar (+x)")
                             }
@@ -514,6 +517,7 @@ fun SettingsAndBrandScreen(
                                 onClick = onOpenLinuxDashboard,
                                 modifier = Modifier
                                     .weight(1f)
+                                    .height(48.dp)
                                     .testTag("settings_open_linux_dashboard_button")
                             ) {
                                 Text("Linux Panelini Aç")
@@ -532,35 +536,41 @@ fun SettingsAndBrandScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CezaliCorporateCard() {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        shape = MaterialTheme.shapes.medium,
+    val licenses = remember {
+        listOf(
+            "Android apksig (Apache 2.0)" to "APK v1/v2/v3 imzalama ve doğrulama",
+            "Firebase AI Logic & Firestore" to "Gemini 3.8 Flash analizi ve bulut senkronizasyonu",
+            "Google ML Kit Translate & ID" to "Cihaz içi çevrimdışı çeviri ve dil algılama",
+            "Jetpack Compose & Room" to "Material 3 arayüz, DataStore ve yerel önbellek",
+            "OkHttp & Moshi (Apache 2.0)" to "Çevrimiçi çeviri API istemcisi",
+            "Binary ARSC & AXML Codec" to "Saf Kotlin uygulaması (Cezalı 1Genç)"
+        )
+    }
+
+    UltraGlassCard(
+        accentColor = MaterialTheme.colorScheme.primary,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Icon(Icons.Filled.Info, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                Text("CEZALI 1GENÇ • Kurumsal & Lisanslar", style = MaterialTheme.typography.titleLarge)
-            }
-            Text(
-                text = "DİJİTAL TEKNOLOJİ • YAZILIM • ANDROID • PROJE GELİŞTİRME",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary
+            StudioSectionHeader(
+                icon = Icons.Filled.Info,
+                title = "CEZALI 1GENÇ • Kurumsal & Lisanslar",
+                subtitle = "DİJİTAL TEKNOLOJİ • YAZILIM • ANDROID • PROJE GELİŞTİRME",
+                accentColor = MaterialTheme.colorScheme.primary
             )
             Text(
-                text = "İşletme Sahibi: Serhat Güner\nCezalı 1Genç; Android yazılımları, mobil uygulamalar, teknik arşivler ve yazılım geliştirme projeleri üreten bağımsız dijital teknoloji platformudur.",
+                text = "İşletme Sahibi: Serhat Güner — Cezalı 1Genç; Android yazılımları, mobil uygulamalar, teknik arşivler ve yazılım geliştirme projeleri üreten bağımsız dijital teknoloji platformudur.",
                 style = MaterialTheme.typography.bodySmall
             )
             Surface(
                 color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
                 shape = MaterialTheme.shapes.small,
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -571,18 +581,26 @@ private fun CezaliCorporateCard() {
                     modifier = Modifier.padding(12.dp)
                 )
             }
-            HorizontalDivider()
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Text("Açık Kaynak Bağımlılık ve Lisans Bildirimleri", style = MaterialTheme.typography.titleSmall)
-            Text(
-                text = "• Android apksig (Apache License 2.0) — APK v1/v2/v3 imzalama ve doğrulama\n" +
-                    "• Firebase AI Logic (Gemini 3.8 Flash) & Cloud Firestore — Akıllı çeviri, APK analizi ve bulut senkronizasyonu\n" +
-                    "• Google ML Kit Translate & Language ID (Google APIs Terms) — Cihaz içi çevrimdışı çeviri ve dil algılama\n" +
-                    "• Jetpack Compose, Material 3, Room, DataStore, Navigation (Apache 2.0)\n" +
-                    "• OkHttp & Moshi (Apache 2.0) — Çevrimiçi çeviri API istemcisi\n" +
-                    "• Özel Binary ARSC & AXML Çözümleyici — Saf Kotlin uygulaması (Cezalı 1Genç)",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                licenses.forEach { (lib, role) ->
+                    Surface(
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        shape = MaterialTheme.shapes.small,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                            Text(lib, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                            Text(role, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
         }
     }
 }

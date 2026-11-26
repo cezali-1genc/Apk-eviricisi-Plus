@@ -1,6 +1,7 @@
 package com.example.apktranslatorpro.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,18 +21,20 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Commit
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.FolderOpen
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -42,6 +45,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -50,13 +54,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.example.apktranslatorpro.ui.components.StudioBannerTone
+import com.example.apktranslatorpro.ui.components.StudioCalloutBanner
+import com.example.apktranslatorpro.ui.components.StudioCodeBox
+import com.example.apktranslatorpro.ui.components.StudioEmptyState
+import com.example.apktranslatorpro.ui.components.StudioMetricTile
+import com.example.apktranslatorpro.ui.components.StudioSectionHeader
+import com.example.apktranslatorpro.ui.components.UltraGlassCard
+import com.example.apktranslatorpro.ui.components.UltraStatusPill
 import com.example.apktranslatorpro.ui.viewmodel.GitUiState
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.StatusSuccess
+import com.example.ui.theme.StatusWarning
 
 /**
  * Phone-native HTTPS Git & Git Clone screen supporting Smart HTTP ref discovery,
@@ -102,34 +115,41 @@ fun GitIntegrationScreen(
         ) {
             item {
                 Row(
+                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    IconButton(onClick = onBackClick, modifier = Modifier.testTag("git_back_button")) {
+                    IconButton(
+                        onClick = onBackClick,
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .testTag("git_back_button")
+                    ) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Geri")
                     }
-                    Column {
-                        Text("Git & Git Clone Entegrasyonu", style = MaterialTheme.typography.titleLarge)
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Git & Git Clone Entegrasyonu", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                         Text(
                             text = "Harici git binary gerektirmeden telefon internetiyle HTTPS Smart HTTP clone, diff, commit ve push.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
+                    UltraStatusPill(text = "SMART HTTP", color = MaterialTheme.colorScheme.primary)
                 }
             }
 
             item {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    shape = MaterialTheme.shapes.medium,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
+                UltraGlassCard(accentColor = MaterialTheme.colorScheme.primary) {
                     Column(
                         modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Text("Uzak Depo Bağlantısı (HTTPS Git Clone)", style = MaterialTheme.typography.titleMedium)
+                        StudioSectionHeader(
+                            icon = Icons.Filled.CloudDownload,
+                            title = "Uzak Depo Bağlantısı (HTTPS Git Clone)",
+                            subtitle = "GitHub / GitLab Smart HTTP uç noktası"
+                        )
                         OutlinedTextField(
                             value = gitState.repoUrl,
                             onValueChange = onUrlChanged,
@@ -220,10 +240,9 @@ fun GitIntegrationScreen(
                         }
 
                         if (gitState.progressLabel.isNotBlank()) {
-                            Text(
+                            StudioCalloutBanner(
                                 text = gitState.progressLabel,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.primary
+                                tone = StudioBannerTone.INFO
                             )
                         }
                     }
@@ -232,16 +251,17 @@ fun GitIntegrationScreen(
 
             if (gitState.clonedRepos.isNotEmpty()) {
                 item {
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        shape = MaterialTheme.shapes.medium,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
+                    UltraGlassCard(accentColor = MaterialTheme.colorScheme.secondary) {
                         Column(
                             modifier = Modifier.padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            Text("Klonlanmış Yerel Depolar (${gitState.clonedRepos.size})", style = MaterialTheme.typography.titleMedium)
+                            StudioSectionHeader(
+                                icon = Icons.Filled.FolderOpen,
+                                title = "Klonlanmış Yerel Depolar (${gitState.clonedRepos.size})",
+                                subtitle = "Aktif çalışma ağacını seçin veya APK çevirilerini aktarın",
+                                accentColor = MaterialTheme.colorScheme.secondary
+                            )
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -265,18 +285,51 @@ fun GitIntegrationScreen(
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(active.metadata.remoteUrl, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                         Text(
-                                            text = "HEAD: ${active.metadata.headSha.take(12)} • Dal: ${active.metadata.branch} • ${active.fileCount} dosya • ${active.xmlFiles.size} XML",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            fontFamily = JetBrainsMonoFontFamily,
-                                            color = StatusSuccess
+                                            text = active.metadata.remoteUrl,
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.SemiBold,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
                                         )
+                                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            UltraStatusPill(text = active.metadata.branch, color = StatusSuccess)
+                                            UltraStatusPill(
+                                                text = "HEAD ${active.metadata.headSha.take(8)}",
+                                                color = MaterialTheme.colorScheme.primary
+                                            )
+                                        }
                                     }
-                                    IconButton(onClick = { onDeleteRepoClick(active.metadata.slug) }) {
+                                    IconButton(
+                                        onClick = { onDeleteRepoClick(active.metadata.slug) },
+                                        modifier = Modifier.minimumInteractiveComponentSize()
+                                    ) {
                                         Icon(Icons.Filled.Delete, contentDescription = "Yerel depoyu sil", tint = MaterialTheme.colorScheme.error)
                                     }
+                                }
+
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    StudioMetricTile(
+                                        label = "Dosya",
+                                        value = "${active.fileCount}",
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    StudioMetricTile(
+                                        label = "XML",
+                                        value = "${active.xmlFiles.size}",
+                                        accentColor = MaterialTheme.colorScheme.secondary,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    StudioMetricTile(
+                                        label = "Değişiklik",
+                                        value = "${gitState.workingChanges.size}",
+                                        accentColor = if (gitState.workingChanges.isNotEmpty()) StatusWarning else StatusSuccess,
+                                        modifier = Modifier.weight(1f)
+                                    )
                                 }
 
                                 Button(
@@ -293,10 +346,10 @@ fun GitIntegrationScreen(
 
                                 Text("git status (${gitState.workingChanges.size} değişiklik)", style = MaterialTheme.typography.titleSmall)
                                 if (gitState.workingChanges.isEmpty()) {
-                                    Text(
-                                        text = "Çalışma ağacı temiz (değişiklik yok).",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    StudioEmptyState(
+                                        icon = Icons.Filled.CheckCircle,
+                                        title = "Çalışma Ağacı Temiz",
+                                        subtitle = "Aktif depoda henüz bekleyen değişiklik yok."
                                     )
                                 } else {
                                     FlowRow(
@@ -353,42 +406,26 @@ fun GitIntegrationScreen(
 
             if (gitState.selectedDiffSummary != null && gitState.selectedDiffPath != null) {
                 item {
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        shape = MaterialTheme.shapes.medium,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
+                    val sum = gitState.selectedDiffSummary
+                    val previewCode = sum.rows.take(80).joinToString("\n") { row ->
+                        "${row.status.name.take(3)} | ${row.modifiedText.ifBlank { row.originalText }}"
+                    }
+                    UltraGlassCard(accentColor = MaterialTheme.colorScheme.tertiary) {
                         Column(
-                            modifier = Modifier.padding(14.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Text("Git Diff Önizleme: ${gitState.selectedDiffPath}", style = MaterialTheme.typography.titleSmall)
-                            val sum = gitState.selectedDiffSummary
-                            Text(
-                                text = "+${sum.addedCount} / -${sum.removedCount} / ~${sum.modifiedCount}",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.primary
+                            StudioSectionHeader(
+                                icon = Icons.Filled.Code,
+                                title = "Git Diff: ${gitState.selectedDiffPath}",
+                                subtitle = "+${sum.addedCount} / -${sum.removedCount} / ~${sum.modifiedCount}",
+                                accentColor = MaterialTheme.colorScheme.tertiary
                             )
-                            Surface(
-                                color = MaterialTheme.colorScheme.surfaceVariant,
-                                shape = MaterialTheme.shapes.small,
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Column(
-                                    modifier = Modifier
-                                        .padding(10.dp)
-                                        .horizontalScroll(rememberScrollState()),
-                                    verticalArrangement = Arrangement.spacedBy(2.dp)
-                                ) {
-                                    sum.rows.take(80).forEach { row ->
-                                        Text(
-                                            text = "${row.status.name.take(3)} | ${row.modifiedText.ifBlank { row.originalText }}",
-                                            fontFamily = JetBrainsMonoFontFamily,
-                                            fontSize = 11.sp
-                                        )
-                                    }
-                                }
-                            }
+                            StudioCodeBox(
+                                code = previewCode.ifBlank { "(Boş diff)" },
+                                languageLabel = "DIFF",
+                                maxHeightDp = 240
+                            )
                         }
                     }
                 }
@@ -397,19 +434,36 @@ fun GitIntegrationScreen(
             val commits = gitState.activeRepo?.metadata?.commits.orEmpty()
             if (commits.isNotEmpty()) {
                 item {
-                    Text("Commit Geçmişi", style = MaterialTheme.typography.titleMedium)
+                    StudioSectionHeader(
+                        icon = Icons.Filled.History,
+                        title = "Commit Geçmişi (${commits.size})",
+                        subtitle = "Yerel ve uzak depo işlem günlükleri"
+                    )
                 }
                 items(commits.take(15)) { c ->
                     Surface(
                         color = MaterialTheme.colorScheme.surface,
-                        shape = MaterialTheme.shapes.small,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Column(modifier = Modifier.padding(12.dp)) {
-                            Text("[${c.commitSha}] ${c.message}", style = MaterialTheme.typography.titleSmall)
+                        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                UltraStatusPill(text = c.commitSha.take(7), color = MaterialTheme.colorScheme.primary)
+                                Text(
+                                    text = c.message,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                             Text(
                                 text = "${c.author} • ${c.changedFilesCount} dosya",
                                 style = MaterialTheme.typography.labelSmall,
+                                fontFamily = JetBrainsMonoFontFamily,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }

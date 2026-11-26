@@ -1,5 +1,6 @@
 package com.example.apktranslatorpro.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,13 +26,10 @@ import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -48,7 +46,14 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.example.apktranslatorpro.core.text.PlaceholderProtector
 import com.example.apktranslatorpro.core.text.TranslationProtectionConfig
-import com.example.ui.theme.JetBrainsMonoFontFamily
+import com.example.apktranslatorpro.ui.components.StudioCodeBox
+import com.example.apktranslatorpro.ui.components.StudioEmptyState
+import com.example.apktranslatorpro.ui.components.StudioMetricTile
+import com.example.apktranslatorpro.ui.components.StudioSectionHeader
+import com.example.apktranslatorpro.ui.components.UltraGlassCard
+import com.example.apktranslatorpro.ui.components.UltraStatusPill
+import com.example.ui.theme.StatusInfo
+import com.example.ui.theme.StatusSuccess
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -76,41 +81,54 @@ fun TranslationSettingsScreen(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .widthIn(max = 760.dp)
+                .widthIn(max = 780.dp)
                 .testTag("translation_rules_lazy_list"),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             item {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    shape = MaterialTheme.shapes.medium,
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    StudioMetricTile(
+                        label = "Yer Tutucular",
+                        value = if (protectionConfig.preservePlaceholders) "Aktif" else "Kapalı",
+                        accentColor = if (protectionConfig.preservePlaceholders) StatusSuccess else MaterialTheme.colorScheme.outline,
+                        modifier = Modifier.weight(1f)
+                    )
+                    StudioMetricTile(
+                        label = "XML / HTML",
+                        value = if (protectionConfig.preserveMarkupTags) "Korumalı" else "Serbest",
+                        accentColor = if (protectionConfig.preserveMarkupTags) StatusInfo else MaterialTheme.colorScheme.outline,
+                        modifier = Modifier.weight(1f)
+                    )
+                    StudioMetricTile(
+                        label = "Hariç Terim",
+                        value = "${protectionConfig.excludedTerms.size}",
+                        accentColor = MaterialTheme.colorScheme.secondary,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+
+            item {
+                UltraGlassCard(
+                    accentColor = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.Tune,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary
-                            )
-                            Text(
-                                text = "Çeviri Kuralları & Özelleştirme",
-                                style = MaterialTheme.typography.titleLarge
-                            )
-                        }
-                        Text(
-                            text = "Çeviri motoruna gönderilmeden önce korunacak yer tutucuları, XML/HTML etiketlerini ve çevrilmeyecek teknik terimleri buradan özelleştirin.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        StudioSectionHeader(
+                            icon = Icons.Filled.Tune,
+                            title = "Çeviri Kuralları & Özelleştirme",
+                            subtitle = "Motora gönderilmeden önce korunacak format, etiket ve terimleri yapılandırın",
+                            accentColor = MaterialTheme.colorScheme.primary
                         )
-                        HorizontalDivider()
+
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
                         RuleToggleRow(
                             title = "Yer Tutucuları Otomatik Koru",
@@ -122,7 +140,7 @@ fun TranslationSettingsScreen(
                             switchTestTag = "toggle_preserve_placeholders"
                         )
 
-                        HorizontalDivider()
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
                         RuleToggleRow(
                             title = "XML / HTML Etiketlerini Koru",
@@ -134,7 +152,7 @@ fun TranslationSettingsScreen(
                             switchTestTag = "toggle_preserve_markup"
                         )
 
-                        HorizontalDivider()
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
                         RuleToggleRow(
                             title = "Teknik Terimleri Çeviri Dışında Bırak",
@@ -150,43 +168,30 @@ fun TranslationSettingsScreen(
             }
 
             item {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    shape = MaterialTheme.shapes.medium,
+                UltraGlassCard(
+                    accentColor = MaterialTheme.colorScheme.secondary,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.Shield,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
-                                Text(
-                                    text = "Hariç Tutulan Terimler (${protectionConfig.excludedTerms.size})",
-                                    style = MaterialTheme.typography.titleMedium
-                                )
+                        StudioSectionHeader(
+                            icon = Icons.Filled.Shield,
+                            title = "Hariç Tutulan Terimler (${protectionConfig.excludedTerms.size})",
+                            subtitle = "Marka adları, protokol kısaltmaları ve özel anahtar kelimeler",
+                            accentColor = MaterialTheme.colorScheme.secondary,
+                            trailing = {
+                                TextButton(
+                                    onClick = onResetDefaultTerms,
+                                    modifier = Modifier.testTag("reset_excluded_terms_button")
+                                ) {
+                                    Icon(Icons.Filled.RestartAlt, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(Modifier.width(4.dp))
+                                    Text("Sıfırla")
+                                }
                             }
-                            TextButton(
-                                onClick = onResetDefaultTerms,
-                                modifier = Modifier.testTag("reset_excluded_terms_button")
-                            ) {
-                                Icon(Icons.Filled.RestartAlt, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(Modifier.width(4.dp))
-                                Text("Varsayılana Sıfırla")
-                            }
-                        }
+                        )
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -222,10 +227,10 @@ fun TranslationSettingsScreen(
                         }
 
                         if (protectionConfig.excludedTerms.isEmpty()) {
-                            Text(
-                                text = "Henüz hariç tutulan terim yok. Yukarıdan teknik terim veya marka adı ekleyebilirsiniz.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            StudioEmptyState(
+                                icon = Icons.Filled.Shield,
+                                title = "Hariç Tutulan Terim Yok",
+                                subtitle = "Yukarıdan teknik terim veya marka adı ekleyerek çeviri sırasında bozulmasını önleyebilirsiniz."
                             )
                         } else {
                             FlowRow(
@@ -254,29 +259,26 @@ fun TranslationSettingsScreen(
             }
 
             item {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    shape = MaterialTheme.shapes.medium,
+                UltraGlassCard(
+                    accentColor = MaterialTheme.colorScheme.tertiary,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.Visibility,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary
-                            )
-                            Text(
-                                text = "Canlı Koruma Simülasyonu",
-                                style = MaterialTheme.typography.titleMedium
-                            )
-                        }
+                        StudioSectionHeader(
+                            icon = Icons.Filled.Visibility,
+                            title = "Canlı Koruma Simülasyonu",
+                            subtitle = "PlaceholderProtector maskeleme ve geri yükleme önizlemesi",
+                            accentColor = MaterialTheme.colorScheme.tertiary,
+                            trailing = {
+                                UltraStatusPill(
+                                    text = "${liveProtectionResult.tokens.size} Token",
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        )
 
                         OutlinedTextField(
                             value = samplePreviewInput,
@@ -293,38 +295,40 @@ fun TranslationSettingsScreen(
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        Surface(
-                            color = MaterialTheme.colorScheme.surfaceVariant,
-                            shape = MaterialTheme.shapes.small,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text(
-                                text = liveProtectionResult.maskedText,
-                                fontFamily = JetBrainsMonoFontFamily,
-                                style = MaterialTheme.typography.bodySmall,
-                                modifier = Modifier.padding(10.dp)
-                            )
-                        }
 
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.Code,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.secondary,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Text(
-                                text = if (liveProtectionResult.tokens.isEmpty()) {
-                                    "Korunan parça: Yok"
-                                } else {
-                                    "Korunan (${liveProtectionResult.tokens.size}): ${liveProtectionResult.tokens.joinToString(" • ")}"
-                                },
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.secondary
-                            )
+                        StudioCodeBox(
+                            code = liveProtectionResult.maskedText,
+                            languageLabel = "MASKED",
+                            maxHeightDp = 150
+                        )
+
+                        if (liveProtectionResult.tokens.isNotEmpty()) {
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                liveProtectionResult.tokens.forEach { token ->
+                                    UltraStatusPill(
+                                        text = token,
+                                        color = MaterialTheme.colorScheme.secondary,
+                                        leadingIcon = Icons.Filled.Code
+                                    )
+                                }
+                            }
+                        } else {
+                            Surface(
+                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                shape = MaterialTheme.shapes.small,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(
+                                    text = "Korunan parça: Yok",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(10.dp)
+                                )
+                            }
                         }
                     }
                 }

@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,16 +17,21 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Android
+import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Code
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Edit
@@ -35,10 +41,7 @@ import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -55,8 +58,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -66,7 +71,17 @@ import com.example.apktranslatorpro.core.apk.DecompiledWorkspace
 import com.example.apktranslatorpro.core.apk.EditableManifestDocument
 import com.example.apktranslatorpro.core.apk.ManifestActivityItem
 import com.example.apktranslatorpro.core.apk.ManifestXmlDocument
+import com.example.apktranslatorpro.ui.components.StudioBannerTone
+import com.example.apktranslatorpro.ui.components.StudioCalloutBanner
+import com.example.apktranslatorpro.ui.components.StudioEmptyState
+import com.example.apktranslatorpro.ui.components.StudioMetricTile
+import com.example.apktranslatorpro.ui.components.StudioSectionHeader
+import com.example.apktranslatorpro.ui.components.UltraGlassCard
+import com.example.apktranslatorpro.ui.components.UltraStatusPill
 import com.example.ui.theme.JetBrainsMonoFontFamily
+import com.example.ui.theme.StatusInfo
+import com.example.ui.theme.StatusSuccess
+import com.example.ui.theme.StatusWarning
 import java.io.File
 
 private val QUICK_ANDROID_PERMISSIONS = listOf(
@@ -91,6 +106,7 @@ fun ManifestEditorScreen(
     BackHandler { onBackClick() }
 
     val context = LocalContext.current
+    val clipboard = LocalClipboardManager.current
 
     var manifestDoc by remember(workspace?.workDir?.absolutePath, workspace?.manifestFile?.lastModified()) {
         mutableStateOf(
@@ -114,6 +130,7 @@ fun ManifestEditorScreen(
     var editingActivityExportedDraft by remember { mutableStateOf<Boolean?>(null) }
     var isRawMode by remember { mutableStateOf(false) }
     var statusMessage by remember { mutableStateOf<String?>(null) }
+    var copiedRawXml by remember(manifestDoc?.rawXml) { mutableStateOf(false) }
 
     fun applyDocUpdate(updated: EditableManifestDocument, note: String? = null) {
         manifestDoc = updated
@@ -172,7 +189,8 @@ fun ManifestEditorScreen(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "Manifest Editör (AXMLPrinter2)",
-                            style = MaterialTheme.typography.titleLarge
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold
                         )
                         Text(
                             text = "İkili AndroidManifest.xml paket adını, izinleri ve activity tanımlarını görüntüleyin, düzenleyin ve dışa aktarın.",
@@ -180,50 +198,48 @@ fun ManifestEditorScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
+                    manifestDoc?.let { d ->
+                        UltraStatusPill(
+                            text = if (d.parsedFromBinaryAxml) "AXML" else "XML",
+                            color = MaterialTheme.colorScheme.primary,
+                            showDot = true
+                        )
+                    }
                 }
             }
 
             statusMessage?.takeIf { it.isNotBlank() }?.let { msg ->
                 item {
-                    Surface(
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        shape = MaterialTheme.shapes.small,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("manifest_status_banner")
-                    ) {
-                        Text(
-                            text = msg,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.padding(12.dp)
-                        )
-                    }
+                    StudioCalloutBanner(
+                        text = msg,
+                        tone = if (msg.contains("aktarılamadı", ignoreCase = true) || msg.contains("bulunamadı", ignoreCase = true)) {
+                            StudioBannerTone.WARNING
+                        } else {
+                            StudioBannerTone.SUCCESS
+                        },
+                        modifier = Modifier.testTag("manifest_status_banner")
+                    )
                 }
             }
 
             val doc = manifestDoc
             if (workspace == null || doc == null) {
                 item {
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        shape = MaterialTheme.shapes.medium,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
+                    UltraGlassCard(accentColor = MaterialTheme.colorScheme.primary) {
                         Column(
                             modifier = Modifier.padding(18.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            Text("APK Çalışma Alanı Henüz Çıkarılmadı", style = MaterialTheme.typography.titleMedium)
-                            Text(
-                                text = "AndroidManifest.xml dosyasını AXMLPrinter2 çözümleyicisi ile açmak için önce seçili APK'yı decompile edin.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            StudioEmptyState(
+                                icon = Icons.Filled.FolderOpen,
+                                title = "APK Çalışma Alanı Henüz Çıkarılmadı",
+                                subtitle = "AndroidManifest.xml dosyasını AXMLPrinter2 çözümleyicisi ile açmak için önce seçili APK'yı decompile edin."
                             )
                             Button(
                                 onClick = onDecompileApkClick,
                                 enabled = hasApkSelected && !isBusy,
                                 modifier = Modifier
+                                    .fillMaxWidth()
                                     .minimumInteractiveComponentSize()
                                     .testTag("manifest_decompile_button")
                             ) {
@@ -235,47 +251,38 @@ fun ManifestEditorScreen(
                     }
                 }
             } else {
-
                 item {
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        shape = MaterialTheme.shapes.medium,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
+                    UltraGlassCard(accentColor = MaterialTheme.colorScheme.primary) {
                         Column(
                             modifier = Modifier.padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                AssistChip(
-                                    onClick = {},
-                                    label = {
-                                        Text(if (doc.parsedFromBinaryAxml) "Kaynak: İkili AXML" else "Kaynak: XML")
-                                    }
+                                StudioMetricTile(
+                                    label = "Sürüm",
+                                    value = doc.versionName.ifBlank { "-" },
+                                    modifier = Modifier.weight(1f)
                                 )
-                                AssistChip(
-                                    onClick = {},
-                                    label = { Text("Sürüm: ${doc.versionName.ifBlank { "-" }} (${doc.versionCode.ifBlank { "-" }})") }
+                                StudioMetricTile(
+                                    label = "SDK",
+                                    value = "${doc.minSdk.ifBlank { "?" }}–${doc.targetSdk.ifBlank { "?" }}",
+                                    accentColor = MaterialTheme.colorScheme.secondary,
+                                    modifier = Modifier.weight(1f)
                                 )
-                                AssistChip(
-                                    onClick = {},
-                                    label = { Text("SDK: ${doc.minSdk.ifBlank { "?" }} → ${doc.targetSdk.ifBlank { "?" }}") }
-                                )
-                                AssistChip(
-                                    onClick = {},
-                                    label = { Text("İzin: ${doc.permissions.size}") }
-                                )
-                                AssistChip(
-                                    onClick = {},
-                                    label = { Text("Activity: ${doc.activities.size}") }
+                                StudioMetricTile(
+                                    label = "İzin / Act",
+                                    value = "${doc.permissions.size} / ${doc.activities.size}",
+                                    accentColor = StatusSuccess,
+                                    modifier = Modifier.weight(1f)
                                 )
                             }
 
                             Row(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 FilterChip(
@@ -351,16 +358,33 @@ fun ManifestEditorScreen(
 
                 if (isRawMode) {
                     item {
-                        Card(
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                            shape = MaterialTheme.shapes.medium,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
+                        UltraGlassCard(accentColor = MaterialTheme.colorScheme.secondary) {
                             Column(
                                 modifier = Modifier.padding(16.dp),
                                 verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                Text("Çözümlenmiş AndroidManifest.xml (AXMLPrinter2)", style = MaterialTheme.typography.titleMedium)
+                                StudioSectionHeader(
+                                    icon = Icons.Filled.Code,
+                                    title = "Çözümlenmiş AndroidManifest.xml",
+                                    subtitle = "AXMLPrinter2 ham XML editörü",
+                                    accentColor = MaterialTheme.colorScheme.secondary,
+                                    trailing = {
+                                        IconButton(
+                                            onClick = {
+                                                clipboard.setText(AnnotatedString(doc.rawXml))
+                                                copiedRawXml = true
+                                            },
+                                            modifier = Modifier.minimumInteractiveComponentSize()
+                                        ) {
+                                            Icon(
+                                                imageVector = if (copiedRawXml) Icons.Filled.Check else Icons.Filled.ContentCopy,
+                                                contentDescription = "Manifest XML kopyala",
+                                                tint = if (copiedRawXml) StatusSuccess else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+                                    }
+                                )
                                 OutlinedTextField(
                                     value = doc.rawXml,
                                     onValueChange = { updatedText ->
@@ -383,22 +407,16 @@ fun ManifestEditorScreen(
                 } else {
                     // 1. Package Name Editor Card
                     item {
-                        Card(
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                            shape = MaterialTheme.shapes.medium,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
+                        UltraGlassCard(accentColor = MaterialTheme.colorScheme.primary) {
                             Column(
                                 modifier = Modifier.padding(16.dp),
                                 verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    Icon(Icons.Filled.Android, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                                    Text("Paket Adı (Package Name)", style = MaterialTheme.typography.titleMedium)
-                                }
+                                StudioSectionHeader(
+                                    icon = Icons.Filled.Android,
+                                    title = "Paket Adı (Package Name)",
+                                    subtitle = "Uygulama kimliği ve manifest package özniteliği"
+                                )
                                 OutlinedTextField(
                                     value = packageDraft,
                                     onValueChange = { packageDraft = it },
@@ -430,22 +448,17 @@ fun ManifestEditorScreen(
 
                     // 2. Application Permissions Section
                     item {
-                        Card(
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                            shape = MaterialTheme.shapes.medium,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
+                        UltraGlassCard(accentColor = MaterialTheme.colorScheme.secondary) {
                             Column(
                                 modifier = Modifier.padding(16.dp),
                                 verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    Icon(Icons.Filled.Security, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                                    Text("Uygulama İzinleri (${doc.permissions.size})", style = MaterialTheme.typography.titleMedium)
-                                }
+                                StudioSectionHeader(
+                                    icon = Icons.Filled.Security,
+                                    title = "Uygulama İzinleri (${doc.permissions.size})",
+                                    subtitle = "<uses-permission> kayıtlarını ekleyin veya düzenleyin",
+                                    accentColor = MaterialTheme.colorScheme.secondary
+                                )
 
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
@@ -510,18 +523,11 @@ fun ManifestEditorScreen(
 
                     if (doc.permissions.isEmpty()) {
                         item {
-                            Surface(
-                                color = MaterialTheme.colorScheme.surface,
-                                shape = MaterialTheme.shapes.small,
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Text(
-                                    text = "Manifest içinde tanımlı <uses-permission> bulunamadı.",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(14.dp)
-                                )
-                            }
+                            StudioEmptyState(
+                                icon = Icons.Filled.Security,
+                                title = "İzin Tanımı Yok",
+                                subtitle = "Manifest içinde tanımlı <uses-permission> bulunamadı."
+                            )
                         }
                     } else {
                         itemsIndexed(doc.permissions) { idx, perm ->
@@ -552,17 +558,17 @@ fun ManifestEditorScreen(
 
                     // 3. Activities Section
                     item {
-                        HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
-                        Card(
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                            shape = MaterialTheme.shapes.medium,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
+                        UltraGlassCard(accentColor = MaterialTheme.colorScheme.tertiary) {
                             Column(
                                 modifier = Modifier.padding(16.dp),
                                 verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                Text("Activity Bileşenleri (${doc.activities.size})", style = MaterialTheme.typography.titleMedium)
+                                StudioSectionHeader(
+                                    icon = Icons.Filled.Apps,
+                                    title = "Activity Bileşenleri (${doc.activities.size})",
+                                    subtitle = "Android 12+ exported bayrağı ve Activity kayıtları",
+                                    accentColor = MaterialTheme.colorScheme.tertiary
+                                )
 
                                 OutlinedTextField(
                                     value = newActivityInput,
@@ -618,18 +624,11 @@ fun ManifestEditorScreen(
 
                     if (doc.activities.isEmpty()) {
                         item {
-                            Surface(
-                                color = MaterialTheme.colorScheme.surface,
-                                shape = MaterialTheme.shapes.small,
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Text(
-                                    text = "Manifest içinde tanımlı <activity> bulunamadı.",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(14.dp)
-                                )
-                            }
+                            StudioEmptyState(
+                                icon = Icons.Filled.Apps,
+                                title = "Activity Bileşeni Yok",
+                                subtitle = "Manifest içinde tanımlı <activity> bulunamadı."
+                            )
                         }
                     } else {
                         itemsIndexed(doc.activities) { idx, activity ->
@@ -696,8 +695,8 @@ private fun PermissionItemRow(
 ) {
     Surface(
         color = MaterialTheme.colorScheme.surface,
-        shape = MaterialTheme.shapes.small,
-        tonalElevation = 1.dp,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        shape = RoundedCornerShape(14.dp),
         modifier = Modifier
             .fillMaxWidth()
             .testTag("manifest_permission_row_$index")
@@ -738,7 +737,7 @@ private fun PermissionItemRow(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
@@ -794,8 +793,8 @@ private fun ActivityItemRow(
 ) {
     Surface(
         color = MaterialTheme.colorScheme.surface,
-        shape = MaterialTheme.shapes.small,
-        tonalElevation = 1.dp,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        shape = RoundedCornerShape(14.dp),
         modifier = Modifier
             .fillMaxWidth()
             .testTag("manifest_activity_row_$index")
@@ -854,10 +853,13 @@ private fun ActivityItemRow(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(modifier = Modifier.weight(1f)) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
                     Text(
                         text = activity.name.substringAfterLast('.').ifBlank { activity.name } +
                             if (activity.isAlias) " (alias)" else "",
@@ -872,10 +874,13 @@ private fun ActivityItemRow(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    Text(
+                    UltraStatusPill(
                         text = "exported=${activity.exported?.toString() ?: "tanımsız"}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary
+                        color = when (activity.exported) {
+                            true -> StatusSuccess
+                            false -> StatusInfo
+                            null -> StatusWarning
+                        }
                     )
                 }
                 Switch(

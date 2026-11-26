@@ -39,4 +39,10 @@
     <string name="guest_mode_badge">Misafir / Deneme Modu (%1$d / %2$d Kullanıldı)</string>
     <string name="action_exit_guest">Denemeden Çık</string>
     <string name="settings_app_language_title">Uygulama Arayüz Dili (TR / EN / DE)</string>
+    <string name="action_copy_code">Kodu Kopyala</string>
+    <string name="search_language_hint">Dil ara (örn. Türkçe, en, Japonca)</string>
+    <string name="swap_languages">Dilleri Değiştir</string>
+    <string name="status_ready">Hazır</string>
+    <string name="status_guest_trial">Deneme</string>
+    <string name="studio_subtitle">APK Editor Ultra • CEZALI 1GENÇ</string>
 </resources>

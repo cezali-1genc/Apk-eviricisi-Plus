@@ -3,7 +3,7 @@ package com.example.apktranslatorpro.ui.screens
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -22,19 +23,19 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Code
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Translate
-import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
@@ -60,20 +61,33 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.example.apktranslatorpro.core.apk.ApkRecoveryValidator
 import com.example.apktranslatorpro.core.text.TranslationQualityTools
 import com.example.apktranslatorpro.domain.model.ResourceCategory
 import com.example.apktranslatorpro.domain.model.ResourceEntryItem
 import com.example.apktranslatorpro.domain.model.ResourceKind
 import com.example.apktranslatorpro.domain.model.TranslationOrigin
+import com.example.apktranslatorpro.ui.components.StudioBannerTone
+import com.example.apktranslatorpro.ui.components.StudioCalloutBanner
+import com.example.apktranslatorpro.ui.components.StudioEmptyState
+import com.example.apktranslatorpro.ui.components.UltraGlassCard
+import com.example.apktranslatorpro.ui.components.UltraStatusPill
 import com.example.apktranslatorpro.ui.viewmodel.MainUiState
 import com.example.ui.theme.JetBrainsMonoFontFamily
+import com.example.ui.theme.StatusInfo
+import com.example.ui.theme.StatusSuccess
 import com.example.ui.theme.StatusWarning
+import com.example.ui.theme.studioCodeBackground
+import com.example.ui.theme.studioCodeBorderColor
 
 private enum class PreviewFilter(val labelTr: String) {
     ALL("Tümü"),
@@ -81,7 +95,10 @@ private enum class PreviewFilter(val labelTr: String) {
     ARRAYS("Diziler"),
     PLURALS("Çoğullar"),
     TRANSLATED("Çevrilenler"),
-    UNTRANSLATED("Çevrilmeyen")
+    UNTRANSLATED("Çevrilmeyen"),
+    MODIFIED("Düzenlenen"),
+    LOCKED("Kilitli"),
+    WARNINGS("Uyarılı")
 }
 
 private enum class PreviewMode(val labelTr: String) {
@@ -116,6 +133,7 @@ fun PreviewScreen(
     var xmlDropdownExpanded by remember { mutableStateOf(false) }
     var showSearchReplaceDialog by remember { mutableStateOf(false) }
     var pendingExportFormat by remember { mutableStateOf("json") }
+    val clipboard = LocalClipboardManager.current
 
     val exportDocLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("*/*")
@@ -137,11 +155,22 @@ fun PreviewScreen(
             title = { Text("Çeviriyi Düzenle: ${current.key}") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(
-                        text = "Orijinal:",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Orijinal (${current.originalText.length} krk):",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        TextButton(onClick = { clipboard.setText(AnnotatedString(current.originalText)) }) {
+                            Icon(Icons.Filled.ContentCopy, contentDescription = null, modifier = Modifier.size(14.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("Kopyala")
+                        }
+                    }
                     Surface(
                         color = MaterialTheme.colorScheme.surfaceVariant,
                         shape = MaterialTheme.shapes.small,
@@ -155,10 +184,29 @@ fun PreviewScreen(
                     }
                     if (current.protectedTokens.isNotEmpty()) {
                         Text(
-                            text = "Korunan parametreler: ${current.protectedTokens.joinToString(", ")}",
+                            text = "Parametre Ekle (Dokun):",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.primary
                         )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            current.protectedTokens.forEach { tok ->
+                                AssistChip(
+                                    onClick = {
+                                        editDraft = if (editDraft.isEmpty() || editDraft.endsWith(" ")) {
+                                            "$editDraft$tok"
+                                        } else {
+                                            "$editDraft $tok"
+                                        }
+                                    },
+                                    label = { Text(tok, fontFamily = JetBrainsMonoFontFamily) }
+                                )
+                            }
+                        }
                     }
                     if (suggestions.isNotEmpty()) {
                         Row(
@@ -175,7 +223,7 @@ fun PreviewScreen(
                     OutlinedTextField(
                         value = editDraft,
                         onValueChange = { editDraft = it },
-                        label = { Text("Hedef Dil (${uiState.targetLanguage.displayNameTr})") },
+                        label = { Text("Hedef Dil (${uiState.targetLanguage.displayNameTr}) • ${editDraft.length} krk") },
                         minLines = 3,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -207,28 +255,17 @@ fun PreviewScreen(
         contentAlignment = Alignment.TopCenter
     ) {
         if (uiState.resources.isEmpty()) {
-            Column(
+            Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(32.dp),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally
+                    .padding(24.dp),
+                contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = Icons.Filled.Translate,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(bottom = 12.dp)
-                )
-                Text(
-                    text = "Önizlenecek Kaynak Yok",
-                    style = MaterialTheme.typography.titleLarge
-                )
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    text = "Çalışma Alanı sekmesinden bir APK seçtiğinizde çıkarılan string, string-array ve plurals kayıtları burada listelenir.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                StudioEmptyState(
+                    icon = Icons.Filled.Translate,
+                    title = "Önizlenecek Kaynak Yok",
+                    subtitle = "Çalışma Alanı sekmesinden bir APK seçtiğinizde çıkarılan string, string-array ve plurals kayıtları burada listelenir.",
+                    modifier = Modifier.widthIn(max = 520.dp)
                 )
             }
             return@Box
@@ -244,6 +281,10 @@ fun PreviewScreen(
                     PreviewFilter.PLURALS -> item.kind == ResourceKind.PLURALS
                     PreviewFilter.TRANSLATED -> item.translatedText.isNotBlank()
                     PreviewFilter.UNTRANSLATED -> item.isTranslatable && item.translatedText.isBlank()
+                    PreviewFilter.MODIFIED -> item.origin == TranslationOrigin.MANUAL_EDIT
+                    PreviewFilter.LOCKED -> item.isLocked
+                    PreviewFilter.WARNINGS -> item.translatedText.isNotBlank() &&
+                        ApkRecoveryValidator.isOverlyLongTranslation(item.originalText, item.translatedText)
                 }
                 val matchesCat = selectedCategory == null ||
                     TranslationQualityTools.classifyCategory(item.key, item.originalText) == selectedCategory
@@ -258,7 +299,7 @@ fun PreviewScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .widthIn(max = 800.dp)
+                .widthIn(max = 820.dp)
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
@@ -281,6 +322,7 @@ fun PreviewScreen(
                     enabled = !uiState.isRunning,
                     modifier = Modifier
                         .fillMaxWidth()
+                        .height(48.dp)
                         .testTag("rebuild_with_edits_button")
                 ) {
                     Icon(Icons.Filled.Build, contentDescription = null)
@@ -337,24 +379,32 @@ fun PreviewScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
 
-                    LazyColumn(
-                        contentPadding = PaddingValues(bottom = 24.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        items(filtered.take(400), key = { it.uniqueKey }) { item ->
-                            ResourcePreviewCard(
-                                item = item,
-                                isTargetRtl = uiState.targetLanguage.isRtl,
-                                onEditClick = {
-                                    if (!item.isLocked) {
-                                        editDraft = item.translatedText.ifBlank { item.originalText }
-                                        editingItem = item
-                                    }
-                                },
-                                onToggleLock = { onToggleLockEntry(item.uniqueKey) },
-                                onRevert = { onRevertEntry(item.uniqueKey) }
-                            )
+                    if (filtered.isEmpty()) {
+                        StudioEmptyState(
+                            icon = Icons.Filled.Search,
+                            title = "Eşleşen Kayıt Bulunamadı",
+                            subtitle = "Arama sorgusunu veya aktif filtreleri değiştirerek tüm kaynakları görüntüleyebilirsiniz."
+                        )
+                    } else {
+                        LazyColumn(
+                            contentPadding = PaddingValues(bottom = 24.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            items(filtered.take(400), key = { it.uniqueKey }) { item ->
+                                ResourcePreviewCard(
+                                    item = item,
+                                    isTargetRtl = uiState.targetLanguage.isRtl,
+                                    onEditClick = {
+                                        if (!item.isLocked) {
+                                            editDraft = item.translatedText.ifBlank { item.originalText }
+                                            editingItem = item
+                                        }
+                                    },
+                                    onToggleLock = { onToggleLockEntry(item.uniqueKey) },
+                                    onRevert = { onRevertEntry(item.uniqueKey) }
+                                )
+                            }
                         }
                     }
                 }
@@ -362,7 +412,7 @@ fun PreviewScreen(
                 PreviewMode.STRINGS_XML -> {
                     val xmlText = remember(uiState.resources) { generateXmlPreview(true) }
                     XmlCodePreviewBox(
-                        title = "Oluşturulan values-${uiState.targetLanguage.resourceFolderSuffix}/strings.xml Önizlemesi",
+                        title = "Oluşturulan values-${uiState.targetLanguage.resourceFolderSuffix}/strings.xml",
                         xmlText = xmlText,
                         modifier = Modifier.weight(1f)
                     )
@@ -407,7 +457,7 @@ fun PreviewScreen(
                         uiState.apkMetadata?.manifestXmlPreview ?: "İkili XML verisi yok."
                     }
                     XmlCodePreviewBox(
-                        title = "${uiState.selectedBinaryXmlPath} (İkili AXML Çözümlemesi)",
+                        title = "${uiState.selectedBinaryXmlPath} (AXML)",
                         xmlText = displayedXml,
                         modifier = Modifier.weight(1f)
                     )
@@ -428,12 +478,17 @@ private fun ResourcePreviewCard(
     val qualityScore = remember(item.translatedText, item.originalText) {
         TranslationQualityTools.scoreTranslation(item)
     }
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        shape = MaterialTheme.shapes.small,
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onEditClick)
+    val accent = when {
+        item.isLocked -> MaterialTheme.colorScheme.primary
+        item.origin == TranslationOrigin.MANUAL_EDIT -> MaterialTheme.colorScheme.secondary
+        item.translatedText.isNotBlank() -> StatusSuccess
+        else -> MaterialTheme.colorScheme.outline
+    }
+
+    UltraGlassCard(
+        accentColor = accent,
+        onClick = onEditClick,
+        modifier = Modifier.fillMaxWidth()
     ) {
         Column(
             modifier = Modifier.padding(12.dp),
@@ -444,44 +499,50 @@ private fun ResourcePreviewCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "${item.kind.tagName}: ${item.key}${if (item.subKey.isNotEmpty()) " (${item.subKey})" else ""}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.primary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                     modifier = Modifier.weight(1f)
-                )
+                ) {
+                    UltraStatusPill(text = item.kind.tagName, color = MaterialTheme.colorScheme.primary)
+                    Text(
+                        text = "${item.key}${if (item.subKey.isNotEmpty()) " (${item.subKey})" else ""}",
+                        fontFamily = JetBrainsMonoFontFamily,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (item.previousTranslatedText.isNotBlank() && !item.isLocked) {
-                        IconButton(onClick = onRevert) {
-                            Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = "Önceki çeviriye dön", modifier = Modifier.height(16.dp))
+                        IconButton(
+                            onClick = onRevert,
+                            modifier = Modifier.size(48.dp)
+                        ) {
+                            Icon(
+                                Icons.AutoMirrored.Filled.Undo,
+                                contentDescription = "Önceki çeviriye dön",
+                                modifier = Modifier.size(18.dp)
+                            )
                         }
                     }
-                    IconButton(onClick = onToggleLock) {
+                    IconButton(
+                        onClick = onToggleLock,
+                        modifier = Modifier.size(48.dp)
+                    ) {
                         Icon(
                             imageVector = if (item.isLocked) Icons.Filled.Lock else Icons.Filled.LockOpen,
                             contentDescription = if (item.isLocked) "Kilidi aç" else "Çeviriyi kilitle",
                             tint = if (item.isLocked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.height(16.dp)
+                            modifier = Modifier.size(18.dp)
                         )
                     }
-                    Surface(
-                        color = MaterialTheme.colorScheme.surfaceVariant,
-                        shape = MaterialTheme.shapes.extraSmall
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Icon(Icons.Filled.Edit, contentDescription = "Düzenle", modifier = Modifier.height(12.dp))
-                            Text(
-                                text = if (qualityScore > 0) "${item.origin.labelTr} ($qualityScore%)" else item.origin.labelTr,
-                                style = MaterialTheme.typography.labelSmall
-                            )
-                        }
-                    }
+                    UltraStatusPill(
+                        text = if (qualityScore > 0) "${item.origin.labelTr} $qualityScore%" else item.origin.labelTr,
+                        color = if (qualityScore >= 80) StatusSuccess else StatusInfo,
+                        leadingIcon = Icons.Filled.Edit
+                    )
                 }
             }
 
@@ -491,7 +552,7 @@ private fun ResourcePreviewCard(
             )
 
             if (item.translatedText.isNotBlank()) {
-                HorizontalDivider()
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 val dir = if (isTargetRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
                 CompositionLocalProvider(LocalLayoutDirection provides dir) {
                     Text(
@@ -502,10 +563,9 @@ private fun ResourcePreviewCard(
                     )
                 }
                 if (ApkRecoveryValidator.isOverlyLongTranslation(item.originalText, item.translatedText)) {
-                    Text(
-                        text = "Uyarı: Uzun çeviri (${item.translatedText.length} karakter) — buton/menü taşması kontrol edilmeli.",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = StatusWarning
+                    StudioCalloutBanner(
+                        text = "Uzun çeviri (${item.translatedText.length} karakter) — buton/menü taşması kontrol edilmeli.",
+                        tone = StudioBannerTone.WARNING
                     )
                 }
             }
@@ -519,9 +579,12 @@ private fun XmlCodePreviewBox(
     xmlText: String,
     modifier: Modifier = Modifier
 ) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        shape = MaterialTheme.shapes.medium,
+    val clipboard = LocalClipboardManager.current
+    var copied by remember(xmlText) { mutableStateOf(false) }
+    val lineCount = remember(xmlText) { if (xmlText.isEmpty()) 0 else xmlText.count { it == '\n' } + 1 }
+
+    UltraGlassCard(
+        accentColor = MaterialTheme.colorScheme.primary,
         modifier = modifier.fillMaxWidth()
     ) {
         Column(
@@ -531,24 +594,59 @@ private fun XmlCodePreviewBox(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(Icons.Filled.Code, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                Text(text = title, style = MaterialTheme.typography.titleMedium)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(Icons.Filled.Code, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    UltraStatusPill(text = "$lineCount satır", color = StatusInfo)
+                    IconButton(
+                        onClick = {
+                            clipboard.setText(AnnotatedString(xmlText))
+                            copied = true
+                        },
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (copied) Icons.Filled.Check else Icons.Filled.ContentCopy,
+                            contentDescription = stringResource(R.string.action_copy_code),
+                            tint = if (copied) StatusSuccess else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
             }
-            HorizontalDivider()
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .horizontalScroll(rememberScrollState())
+            Surface(
+                color = studioCodeBackground(),
+                border = BorderStroke(1.dp, studioCodeBorderColor()),
+                shape = MaterialTheme.shapes.small,
+                modifier = Modifier.fillMaxSize()
             ) {
-                Text(
-                    text = xmlText,
-                    fontFamily = JetBrainsMonoFontFamily,
-                    style = MaterialTheme.typography.labelSmall
-                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .horizontalScroll(rememberScrollState())
+                        .padding(12.dp)
+                ) {
+                    Text(
+                        text = xmlText,
+                        fontFamily = JetBrainsMonoFontFamily,
+                        style = MaterialTheme.typography.labelSmall
+                    )
+                }
             }
         }
     }

@@ -39,4 +39,10 @@
     <string name="guest_mode_badge">Gast- / Testmodus (%1$d / %2$d genutzt)</string>
     <string name="action_exit_guest">Gastmodus beenden</string>
     <string name="settings_app_language_title">App-Oberflächensprache (TR / EN / DE)</string>
+    <string name="action_copy_code">Code kopieren</string>
+    <string name="search_language_hint">Sprache suchen (z. B. Türkisch, en, Japanisch)</string>
+    <string name="swap_languages">Sprachen tauschen</string>
+    <string name="status_ready">Bereit</string>
+    <string name="status_guest_trial">Test</string>
+    <string name="studio_subtitle">APK Editor Ultra • CEZALI 1GENÇ</string>
 </resources>

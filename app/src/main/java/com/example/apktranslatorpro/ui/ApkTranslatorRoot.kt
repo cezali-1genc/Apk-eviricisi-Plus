@@ -483,25 +483,88 @@ fun AuthenticatedAppShell(
                                     overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
-                                    text = "APK Editor Ultra • CEZALI GENÇ (SG)",
+                                    text = stringResource(R.string.studio_subtitle),
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.primary
+                                    color = MaterialTheme.colorScheme.primary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        },
+                        actions = {
+                            val activeApk = uiState.apkMetadata
+                            if (activeApk != null) {
+                                com.example.apktranslatorpro.ui.components.UltraStatusPill(
+                                    text = activeApk.appLabel.take(14),
+                                    color = MaterialTheme.colorScheme.primary,
+                                    showDot = true,
+                                    modifier = Modifier.padding(end = 8.dp)
+                                )
+                            } else if (isGuestMode) {
+                                com.example.apktranslatorpro.ui.components.UltraStatusPill(
+                                    text = stringResource(R.string.status_guest_trial),
+                                    color = com.example.ui.theme.StatusWarning,
+                                    showDot = true,
+                                    modifier = Modifier.padding(end = 8.dp)
                                 )
                             }
                         },
                         colors = TopAppBarDefaults.topAppBarColors(
-                            containerColor = MaterialTheme.colorScheme.background
+                            containerColor = MaterialTheme.colorScheme.surface
                         )
                     )
+                    androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     GlobalBuildProgressBar(buildState = buildState)
                 }
             },
             bottomBar = {
                 if (!useRail) {
-                    NavigationBar {
+                    Column {
+                        androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        NavigationBar(
+                            containerColor = MaterialTheme.colorScheme.surface,
+                            tonalElevation = 0.dp
+                        ) {
+                            destinations.forEach { dest ->
+                                val selected = currentDest?.hasRoute(dest.route::class) == true
+                                NavigationBarItem(
+                                    selected = selected,
+                                    onClick = { navigateTo(dest.route) },
+                                    icon = {
+                                        Icon(
+                                            imageVector = if (selected) dest.selectedIcon else dest.unselectedIcon,
+                                            contentDescription = dest.label
+                                        )
+                                    },
+                                    label = {
+                                        Text(
+                                            text = dest.label,
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            overflow = TextOverflow.Ellipsis,
+                                            style = MaterialTheme.typography.labelSmall
+                                        )
+                                    },
+                                    modifier = Modifier.testTag(dest.testTag)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        ) { innerPadding ->
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+            ) {
+                if (useRail) {
+                    NavigationRail(
+                        containerColor = MaterialTheme.colorScheme.surface
+                    ) {
                         destinations.forEach { dest ->
                             val selected = currentDest?.hasRoute(dest.route::class) == true
-                            NavigationBarItem(
+                            NavigationRailItem(
                                 selected = selected,
                                 onClick = { navigateTo(dest.route) },
                                 icon = {
@@ -514,37 +577,9 @@ fun AuthenticatedAppShell(
                                     Text(
                                         text = dest.label,
                                         maxLines = 1,
-                                        softWrap = false,
-                                        overflow = TextOverflow.Ellipsis,
-                                        style = MaterialTheme.typography.labelSmall
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 },
-                                modifier = Modifier.testTag(dest.testTag)
-                            )
-                        }
-                    }
-                }
-            }
-        ) { innerPadding ->
-            Row(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding)
-            ) {
-                if (useRail) {
-                    NavigationRail {
-                        destinations.forEach { dest ->
-                            val selected = currentDest?.hasRoute(dest.route::class) == true
-                            NavigationRailItem(
-                                selected = selected,
-                                onClick = { navigateTo(dest.route) },
-                                icon = {
-                                    Icon(
-                                        imageVector = if (selected) dest.selectedIcon else dest.unselectedIcon,
-                                        contentDescription = dest.label
-                                    )
-                                },
-                                label = { Text(dest.label) },
                                 modifier = Modifier.testTag(dest.testTag)
                             )
                         }

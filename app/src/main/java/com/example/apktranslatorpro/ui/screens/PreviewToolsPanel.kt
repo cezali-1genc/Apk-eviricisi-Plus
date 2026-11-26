@@ -6,27 +6,23 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AutoFixHigh
 import androidx.compose.material.icons.automirrored.filled.CompareArrows
+import androidx.compose.material.icons.filled.Analytics
+import androidx.compose.material.icons.filled.AutoFixHigh
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.FindReplace
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -43,6 +39,13 @@ import com.example.apktranslatorpro.core.apk.ApkRecoveryValidator
 import com.example.apktranslatorpro.core.text.TranslationQualityTools
 import com.example.apktranslatorpro.domain.model.ResourceCategory
 import com.example.apktranslatorpro.domain.model.ResourceEntryItem
+import com.example.apktranslatorpro.ui.components.StudioMetricTile
+import com.example.apktranslatorpro.ui.components.StudioSectionHeader
+import com.example.apktranslatorpro.ui.components.UltraGlassCard
+import com.example.apktranslatorpro.ui.components.UltraStatusPill
+import com.example.ui.theme.StatusInfo
+import com.example.ui.theme.StatusSuccess
+import com.example.ui.theme.StatusWarning
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -64,24 +67,49 @@ fun PreviewToolsPanel(
         resources.count { it.translatedText.isNotBlank() && ApkRecoveryValidator.isOverlyLongTranslation(it.originalText, it.translatedText) }
     }
 
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        shape = MaterialTheme.shapes.medium,
+    UltraGlassCard(
+        accentColor = MaterialTheme.colorScheme.primary,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
-            modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
+            StudioSectionHeader(
+                icon = Icons.Filled.Analytics,
+                title = "Kalite & Toplu İşlem Araçları",
+                subtitle = "Türkçe karakter: $trCharCount • Uzun çeviri uyarısı: $longWarnCount",
+                accentColor = MaterialTheme.colorScheme.primary,
+                trailing = {
+                    UltraStatusPill(
+                        text = "${report.averageQualityScore}/100",
+                        color = if (report.averageQualityScore >= 80) StatusSuccess else StatusWarning,
+                        showDot = true
+                    )
+                }
+            )
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text(
-                    text = "Kalite Puanı: ${report.averageQualityScore}/100 • Eksik: ${report.missingCount} • Türkçe Karakter: $trCharCount • Uzun Uyarı: $longWarnCount • Kilitli: ${report.lockedCount}",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary
+                StudioMetricTile(
+                    label = "Kalite",
+                    value = "${report.averageQualityScore}%",
+                    accentColor = StatusSuccess,
+                    modifier = Modifier.weight(1f)
+                )
+                StudioMetricTile(
+                    label = "Eksik",
+                    value = "${report.missingCount}",
+                    accentColor = if (report.missingCount > 0) StatusWarning else StatusSuccess,
+                    modifier = Modifier.weight(1f)
+                )
+                StudioMetricTile(
+                    label = "Kilitli",
+                    value = "${report.lockedCount}",
+                    accentColor = StatusInfo,
+                    modifier = Modifier.weight(1f)
                 )
             }
 

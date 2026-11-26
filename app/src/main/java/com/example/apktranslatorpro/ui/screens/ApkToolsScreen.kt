@@ -2,6 +2,7 @@ package com.example.apktranslatorpro.ui.screens
 
 import android.net.Uri
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -23,26 +24,27 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Android
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Memory
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Security
+import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material.icons.filled.VerifiedUser
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -60,7 +62,13 @@ import com.example.apktranslatorpro.data.local.TranslationProjectEntity
 import com.example.apktranslatorpro.data.local.UserGlossaryEntity
 import com.example.apktranslatorpro.data.remote.ApkProjectRemote
 import com.example.apktranslatorpro.ui.components.ApkEditorDashboard
+import com.example.apktranslatorpro.ui.components.StudioBannerTone
+import com.example.apktranslatorpro.ui.components.StudioCalloutBanner
+import com.example.apktranslatorpro.ui.components.StudioEmptyState
+import com.example.apktranslatorpro.ui.components.StudioMetricTile
+import com.example.apktranslatorpro.ui.components.StudioSectionHeader
 import com.example.apktranslatorpro.ui.components.UltraGlassCard
+import com.example.apktranslatorpro.ui.components.UltraIconBadge
 import com.example.apktranslatorpro.ui.components.UltraStatusPill
 import com.example.apktranslatorpro.ui.viewmodel.BuildProcessUiState
 import com.example.apktranslatorpro.ui.viewmodel.CloudProjectsUiState
@@ -72,6 +80,7 @@ import com.example.apktranslatorpro.ui.viewmodel.MainUiState
 import com.example.ui.theme.AppThemeMode
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.StatusError
+import com.example.ui.theme.StatusInfo
 import com.example.ui.theme.StatusSuccess
 import com.example.ui.theme.StatusWarning
 import java.io.File
@@ -334,22 +343,20 @@ fun ApkToolsScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             item {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    shape = MaterialTheme.shapes.medium,
+                UltraGlassCard(
+                    accentColor = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Icon(Icons.Filled.Fingerprint, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                            Text("SAF & ApkSecurityUtils Bütünlük Denetimi", style = MaterialTheme.typography.titleLarge)
-                        }
+                        StudioSectionHeader(
+                            icon = Icons.Filled.Fingerprint,
+                            title = "SAF & ApkSecurityUtils Bütünlük Denetimi",
+                            subtitle = "Salt okunur SHA-256 / SHA-1 / MD5 doğrulama merkezi",
+                            accentColor = MaterialTheme.colorScheme.primary
+                        )
 
                         Text(
                             text = uiState.selectedApkUri?.let { "Kayıtlı SAF URI: $it" }
@@ -364,7 +371,8 @@ fun ApkToolsScreen(
                         val activeSha = filePickerState.sha256Checksum.ifBlank { metadata?.sha256 ?: "" }
                         if (activeSha.isNotBlank()) {
                             Surface(
-                                color = MaterialTheme.colorScheme.surfaceVariant,
+                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                                 shape = MaterialTheme.shapes.small,
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -380,21 +388,10 @@ fun ApkToolsScreen(
                         }
 
                         if (uiState.safVerificationSummary.isNotBlank()) {
-                            Surface(
-                                color = if (uiState.safFileVerified) {
-                                    MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.4f)
-                                } else {
-                                    MaterialTheme.colorScheme.errorContainer
-                                },
-                                shape = MaterialTheme.shapes.small,
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Text(
-                                    text = uiState.safVerificationSummary,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    modifier = Modifier.padding(10.dp)
-                                )
-                            }
+                            StudioCalloutBanner(
+                                text = uiState.safVerificationSummary,
+                                tone = if (uiState.safFileVerified) StudioBannerTone.SUCCESS else StudioBannerTone.ERROR
+                            )
                         }
 
                         Row(
@@ -405,6 +402,7 @@ fun ApkToolsScreen(
                                 onClick = onPickApkClick,
                                 modifier = Modifier
                                     .weight(1f)
+                                    .height(48.dp)
                                     .testTag("tools_pick_apk_button")
                             ) {
                                 Icon(Icons.Filled.FolderOpen, contentDescription = null)
@@ -416,6 +414,7 @@ fun ApkToolsScreen(
                                 enabled = uiState.selectedApkUri != null,
                                 modifier = Modifier
                                     .weight(1f)
+                                    .height(48.dp)
                                     .testTag("verify_saf_integrity_button")
                             ) {
                                 Icon(Icons.Filled.VerifiedUser, contentDescription = null)
@@ -425,10 +424,11 @@ fun ApkToolsScreen(
                         }
 
                         if (inspection != null) {
-                            HorizontalDivider()
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                             Text("Kriptografik Özetler (Değiştirilmemiş Orijinal APK)", style = MaterialTheme.typography.titleSmall)
                             Surface(
-                                color = MaterialTheme.colorScheme.surfaceVariant,
+                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                                 shape = MaterialTheme.shapes.small,
                                 modifier = Modifier.fillMaxWidth()
                             ) {
@@ -453,31 +453,26 @@ fun ApkToolsScreen(
                 ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "APK Editor Ultra • Linux & Terminal Paneli",
-                                style = MaterialTheme.typography.titleMedium
-                            )
-                            UltraStatusPill(
-                                text = linuxEnvState.serviceSnapshot.health.labelTr,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                        Text(
-                            text = "Kurulu Linux dağıtımları (${linuxEnvState.distributions.count { it.isEnabled }} aktif), terminal oturumları (${linuxEnvState.activeSessions.count { it.isRunning }}), PermissionFixer (+x) ve telefon izin merkezi:",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        StudioSectionHeader(
+                            icon = Icons.Filled.Terminal,
+                            title = "APK Editor Ultra • Linux & Terminal Paneli",
+                            subtitle = "Dağıtımlar (${linuxEnvState.distributions.count { it.isEnabled }}), terminal (${linuxEnvState.activeSessions.count { it.isRunning }}), PermissionFixer (+x)",
+                            accentColor = MaterialTheme.colorScheme.secondary,
+                            trailing = {
+                                UltraStatusPill(
+                                    text = linuxEnvState.serviceSnapshot.health.labelTr,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    showDot = true
+                                )
+                            }
                         )
                         Button(
                             onClick = { activeModule = ToolkitModule.LINUX_DASHBOARD },
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .height(48.dp)
                                 .testTag("open_apk_editor_dashboard_button")
                         ) {
                             Text("ApkEditor Panelini Aç (PRoot / Terminal / İzinler)")
@@ -500,26 +495,19 @@ fun ApkToolsScreen(
 
             if (metadata != null && inspection != null) {
                 item {
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        shape = MaterialTheme.shapes.medium,
+                    UltraGlassCard(
+                        accentColor = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
                             modifier = Modifier.padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                                Text("Gemini AI APK Güvenlik & Çeviri Denetçisi", style = MaterialTheme.typography.titleLarge)
-                            }
-                            Text(
-                                text = "Firebase AI Logic (gemini-3.8-flash) ile izinleri, imza risklerini, mimariyi ve yerelleştirme hazırlığını canlı analiz edin.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            StudioSectionHeader(
+                                icon = Icons.Filled.AutoAwesome,
+                                title = "Gemini AI APK Güvenlik & Çeviri Denetçisi",
+                                subtitle = "Firebase AI Logic (gemini-3.8-flash) ile izin, imza ve yerelleştirme analizi",
+                                accentColor = MaterialTheme.colorScheme.primary
                             )
 
                             Button(
@@ -527,6 +515,7 @@ fun ApkToolsScreen(
                                 enabled = uiState.geminiAnalysisState !is GeminiAnalysisUiState.Loading,
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .height(48.dp)
                                     .testTag("analyze_with_gemini_button")
                             ) {
                                 if (uiState.geminiAnalysisState is GeminiAnalysisUiState.Loading ||
@@ -553,7 +542,8 @@ fun ApkToolsScreen(
                                 }
                                 is GeminiAnalysisUiState.Streaming -> {
                                     Surface(
-                                        color = MaterialTheme.colorScheme.surfaceVariant,
+                                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+                                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
                                         shape = MaterialTheme.shapes.small,
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
@@ -563,6 +553,7 @@ fun ApkToolsScreen(
                                 is GeminiAnalysisUiState.Success -> {
                                     Surface(
                                         color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f),
+                                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)),
                                         shape = MaterialTheme.shapes.small,
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
@@ -570,18 +561,7 @@ fun ApkToolsScreen(
                                     }
                                 }
                                 is GeminiAnalysisUiState.Error -> {
-                                    Surface(
-                                        color = MaterialTheme.colorScheme.errorContainer,
-                                        shape = MaterialTheme.shapes.small,
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
-                                        Text(
-                                            text = gState.message,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onErrorContainer,
-                                            modifier = Modifier.padding(12.dp)
-                                        )
-                                    }
+                                    StudioCalloutBanner(text = gState.message, tone = StudioBannerTone.ERROR)
                                 }
                             }
                         }
@@ -589,44 +569,49 @@ fun ApkToolsScreen(
                 }
 
                 item {
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        shape = MaterialTheme.shapes.medium,
+                    UltraGlassCard(
+                        accentColor = if (inspection.isSignatureVerified) StatusSuccess else StatusWarning,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
                             modifier = Modifier.padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Icon(Icons.Filled.Security, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                                Text("İmza & Sertifika İnceleyici (apksig)", style = MaterialTheme.typography.titleLarge)
-                            }
-                            Text(
-                                text = if (inspection.isSignatureVerified) {
-                                    "İmza Geçerli • v1=${yn(inspection.v1Signed)} v2=${yn(inspection.v2Signed)} v3=${yn(inspection.v3Signed)} v4=${yn(inspection.v4Signed)}"
-                                } else {
-                                    "Uyarı: İmza doğrulanamadı veya APK imzasız"
-                                },
-                                style = MaterialTheme.typography.labelLarge,
-                                color = if (inspection.isSignatureVerified) StatusSuccess else StatusWarning
+                            StudioSectionHeader(
+                                icon = Icons.Filled.Security,
+                                title = "İmza & Sertifika İnceleyici (apksig)",
+                                subtitle = if (inspection.isSignatureVerified) "İmza Geçerli" else "İmza doğrulanamadı veya imzasız",
+                                accentColor = if (inspection.isSignatureVerified) StatusSuccess else StatusWarning,
+                                trailing = {
+                                    UltraStatusPill(
+                                        text = if (inspection.isSignatureVerified) "DOĞRULANDI" else "UYARI",
+                                        color = if (inspection.isSignatureVerified) StatusSuccess else StatusWarning
+                                    )
+                                }
                             )
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                UltraStatusPill("v1 ${yn(inspection.v1Signed)}", if (inspection.v1Signed) StatusSuccess else StatusWarning)
+                                UltraStatusPill("v2 ${yn(inspection.v2Signed)}", if (inspection.v2Signed) StatusSuccess else StatusWarning)
+                                UltraStatusPill("v3 ${yn(inspection.v3Signed)}", if (inspection.v3Signed) StatusSuccess else StatusWarning)
+                                UltraStatusPill("v4 ${yn(inspection.v4Signed)}", if (inspection.v4Signed) StatusSuccess else StatusInfo)
+                            }
                             inspection.signerCertificates.forEachIndexed { idx, cert ->
                                 Surface(
-                                    color = MaterialTheme.colorScheme.surfaceVariant,
+                                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                                     shape = MaterialTheme.shapes.small,
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     Column(
-                                        modifier = Modifier.padding(10.dp),
+                                        modifier = Modifier.padding(12.dp),
                                         verticalArrangement = Arrangement.spacedBy(3.dp)
                                     ) {
                                         Text("Sertifika #${idx + 1} (${cert.keyAlgorithm})", style = MaterialTheme.typography.titleSmall)
                                         Text("Konu: ${cert.subjectDn}", style = MaterialTheme.typography.bodySmall)
-                                        Text("Geçerlilik: ${cert.validFrom} -> ${cert.validUntil}", style = MaterialTheme.typography.bodySmall)
+                                        Text("Geçerlilik: ${cert.validFrom} → ${cert.validUntil}", style = MaterialTheme.typography.bodySmall)
                                         Text("SHA-256: ${cert.sha256Fingerprint}", fontFamily = JetBrainsMonoFontFamily, style = MaterialTheme.typography.labelSmall)
                                     }
                                 }
@@ -636,51 +621,47 @@ fun ApkToolsScreen(
                 }
 
                 item {
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        shape = MaterialTheme.shapes.medium,
+                    UltraGlassCard(
+                        accentColor = StatusInfo,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
                             modifier = Modifier.padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
+                            StudioSectionHeader(
+                                icon = Icons.Filled.Memory,
+                                title = "ZIP, DEX, Native ABI & Zipalign",
+                                subtitle = "Arşiv hizalama ve derleme yapısı özeti",
+                                accentColor = StatusInfo,
+                                trailing = {
+                                    OutlinedButton(onClick = onOpenBinaryXmlTab) {
+                                        Text("İkili XML")
+                                    }
+                                }
+                            )
+
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    Icon(Icons.Filled.Memory, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                                    Text("ZIP, DEX, Native ABI & Zipalign", style = MaterialTheme.typography.titleLarge)
-                                }
-                                OutlinedButton(onClick = onOpenBinaryXmlTab) {
-                                    Text("İkili XML Aç")
-                                }
+                                StudioMetricTile("ZIP", "${inspection.totalZipEntries}", accentColor = StatusInfo, modifier = Modifier.weight(1f))
+                                StudioMetricTile("DEX", "${inspection.dexFiles.size}", accentColor = MaterialTheme.colorScheme.secondary, modifier = Modifier.weight(1f))
+                                StudioMetricTile("res/", "${inspection.resEntryCount}", accentColor = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
+                                StudioMetricTile("assets/", "${inspection.assetCount}", accentColor = MaterialTheme.colorScheme.tertiary, modifier = Modifier.weight(1f))
                             }
 
                             FlowRow(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                AssistChip(onClick = {}, label = { Text("${inspection.totalZipEntries} ZIP öğesi") })
-                                AssistChip(onClick = {}, label = { Text("${inspection.dexFiles.size} DEX") })
-                                AssistChip(onClick = {}, label = { Text("${inspection.resEntryCount} res/") })
-                                AssistChip(onClick = {}, label = { Text("${inspection.assetCount} assets/") })
-                                AssistChip(
-                                    onClick = {},
-                                    label = {
-                                        Text(if (inspection.resourcesArscStored) "resources.arsc: STORED ✓" else "resources.arsc: DEFLATED !")
-                                    }
+                                UltraStatusPill(
+                                    text = if (inspection.resourcesArscStored) "resources.arsc: STORED ✓" else "resources.arsc: DEFLATED !",
+                                    color = if (inspection.resourcesArscStored) StatusSuccess else StatusWarning
                                 )
-                                AssistChip(
-                                    onClick = {},
-                                    label = {
-                                        Text(if (inspection.isDebuggable) "Debuggable: AÇIK ⚠" else "Release Mod ✓")
-                                    }
+                                UltraStatusPill(
+                                    text = if (inspection.isDebuggable) "Debuggable: AÇIK ⚠" else "Release Mod ✓",
+                                    color = if (inspection.isDebuggable) StatusWarning else StatusSuccess
                                 )
                             }
                         }
@@ -688,44 +669,25 @@ fun ApkToolsScreen(
                 }
 
                 item {
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        shape = MaterialTheme.shapes.medium,
+                    UltraGlassCard(
+                        accentColor = MaterialTheme.colorScheme.tertiary,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
                             modifier = Modifier.padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Icon(Icons.Filled.Android, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                                Text("Manifest İzinleri & Bileşenler", style = MaterialTheme.typography.titleLarge)
-                            }
-                            Text(
-                                text = "Activity: ${inspection.activities.size} • Service: ${inspection.services.size} • Receiver: ${inspection.receivers.size} • Provider: ${inspection.providers.size}",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.primary
+                            StudioSectionHeader(
+                                icon = Icons.Filled.Android,
+                                title = "Manifest İzinleri & Bileşenler",
+                                subtitle = "Activity: ${inspection.activities.size} • Service: ${inspection.services.size} • Receiver: ${inspection.receivers.size} • Provider: ${inspection.providers.size}",
+                                accentColor = MaterialTheme.colorScheme.tertiary
                             )
                             if (inspection.dangerousPermissions.isNotEmpty()) {
-                                Surface(
-                                    color = MaterialTheme.colorScheme.tertiaryContainer,
-                                    shape = MaterialTheme.shapes.small,
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    Row(
-                                        modifier = Modifier.padding(10.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                    ) {
-                                        Icon(Icons.Filled.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.tertiary)
-                                        Text(
-                                            text = "Hassas İzinler (${inspection.dangerousPermissions.size}): ${inspection.dangerousPermissions.joinToString { it.substringAfterLast('.') }}",
-                                            style = MaterialTheme.typography.bodySmall
-                                        )
-                                    }
-                                }
+                                StudioCalloutBanner(
+                                    text = "Hassas İzinler (${inspection.dangerousPermissions.size}): ${inspection.dangerousPermissions.joinToString { it.substringAfterLast('.') }}",
+                                    tone = StudioBannerTone.WARNING
+                                )
                             }
                         }
                     }
@@ -733,22 +695,20 @@ fun ApkToolsScreen(
             }
 
             item {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    shape = MaterialTheme.shapes.medium,
+                UltraGlassCard(
+                    accentColor = StatusInfo,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Icon(Icons.Filled.Cloud, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                            Text("Bulut APK Projelerim (Firestore)", style = MaterialTheme.typography.titleLarge)
-                        }
+                        StudioSectionHeader(
+                            icon = Icons.Filled.Cloud,
+                            title = "Bulut APK Projelerim (Firestore)",
+                            subtitle = "Hesap senkronizasyonu ve kayıtlı APK raporları",
+                            accentColor = StatusInfo
+                        )
                         when (cloudProjectsState) {
                             CloudProjectsUiState.Loading -> {
                                 Row(
@@ -760,14 +720,14 @@ fun ApkToolsScreen(
                                 }
                             }
                             is CloudProjectsUiState.Error -> {
-                                Text(text = cloudProjectsState.message, style = MaterialTheme.typography.bodySmall, color = StatusError)
+                                StudioCalloutBanner(text = cloudProjectsState.message, tone = StudioBannerTone.ERROR)
                             }
                             is CloudProjectsUiState.Success -> {
                                 if (cloudProjectsState.projects.isEmpty()) {
-                                    Text(
-                                        text = "Henüz buluta kaydedilmiş APK projesi yok (Google hesabı ile oturum açıldığında senkronize edilir).",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    StudioEmptyState(
+                                        icon = Icons.Filled.Cloud,
+                                        title = "Bulut Projesi Yok",
+                                        subtitle = "Henüz buluta kaydedilmiş APK projesi yok (Google hesabı ile oturum açıldığında senkronize edilir)."
                                     )
                                 }
                             }
@@ -791,9 +751,23 @@ fun ApkToolsScreen(
 private fun ToolkitDashboardGridCard(
     onModuleClick: (ToolkitModule) -> Unit
 ) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        shape = MaterialTheme.shapes.medium,
+    var filterQuery by remember { mutableStateOf("") }
+    var selectedCategory by remember { mutableStateOf<ToolkitCategory?>(null) }
+
+    val visibleModules = remember(filterQuery, selectedCategory) {
+        val q = filterQuery.trim().lowercase()
+        ToolkitModule.entries.filter { mod ->
+            val catOk = selectedCategory == null || mod.category == selectedCategory
+            val qOk = q.isEmpty() ||
+                mod.titleTr.lowercase().contains(q) ||
+                mod.subtitleTr.lowercase().contains(q) ||
+                mod.id.lowercase().contains(q)
+            catOk && qOk
+        }
+    }
+
+    UltraGlassCard(
+        accentColor = MaterialTheme.colorScheme.primary,
         modifier = Modifier
             .fillMaxWidth()
             .testTag("toolkit_20_module_grid")
@@ -802,12 +776,39 @@ private fun ToolkitDashboardGridCard(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text("APK Araç Kutusu — ${ToolkitModule.entries.size} Modül", style = MaterialTheme.typography.titleLarge)
-            Text(
-                text = "Decompile, Yan Yana XML Diff, Git & Git Clone, Smali renklendirici, Proje/Sözlük, APK Karşılaştırma ve WorkManager araçları:",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+            StudioSectionHeader(
+                icon = Icons.Filled.Build,
+                title = "APK Araç Kutusu — ${ToolkitModule.entries.size} Modül",
+                subtitle = "Decompile, XML Diff, Git Clone, Smali, Manifest, İmzalama ve PRoot Linux araçları",
+                accentColor = MaterialTheme.colorScheme.primary
             )
+
+            OutlinedTextField(
+                value = filterQuery,
+                onValueChange = { filterQuery = it },
+                placeholder = { Text("Modül ara (Smali, XML, Git, İmza)...") },
+                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(
+                    selected = selectedCategory == null,
+                    onClick = { selectedCategory = null },
+                    label = { Text("Tümü (${ToolkitModule.entries.size})") }
+                )
+                FilterChip(
+                    selected = selectedCategory == ToolkitCategory.CODE_AND_APK,
+                    onClick = { selectedCategory = ToolkitCategory.CODE_AND_APK },
+                    label = { Text("Kod & APK") }
+                )
+                FilterChip(
+                    selected = selectedCategory == ToolkitCategory.UTILITIES,
+                    onClick = { selectedCategory = ToolkitCategory.UTILITIES },
+                    label = { Text("Yardımcı") }
+                )
+            }
 
             BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
                 val columns = when {
@@ -815,7 +816,7 @@ private fun ToolkitDashboardGridCard(
                     maxWidth >= 460.dp -> 3
                     else -> 2
                 }
-                val rows = ToolkitModule.entries.chunked(columns)
+                val rows = visibleModules.chunked(columns)
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     rows.forEach { rowModules ->
                         Row(
@@ -823,7 +824,13 @@ private fun ToolkitDashboardGridCard(
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             rowModules.forEach { mod ->
-                                ElevatedCard(
+                                val tileAccent = if (mod.category == ToolkitCategory.CODE_AND_APK) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.secondary
+                                }
+                                UltraGlassCard(
+                                    accentColor = tileAccent,
                                     onClick = { onModuleClick(mod) },
                                     modifier = Modifier
                                         .weight(1f)
@@ -833,27 +840,28 @@ private fun ToolkitDashboardGridCard(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .padding(12.dp),
-                                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                                        verticalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
-                                        Icon(
-                                            imageVector = mod.icon,
-                                            contentDescription = mod.titleTr,
-                                            tint = MaterialTheme.colorScheme.primary,
-                                            modifier = Modifier.size(22.dp)
+                                        UltraIconBadge(
+                                            icon = mod.icon,
+                                            accentColor = tileAccent,
+                                            contentDescription = mod.titleTr
                                         )
-                                        Text(
-                                            text = mod.titleTr,
-                                            style = MaterialTheme.typography.titleSmall,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                        Text(
-                                            text = mod.subtitleTr,
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
+                                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                            Text(
+                                                text = mod.titleTr,
+                                                style = MaterialTheme.typography.titleSmall,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            Text(
+                                                text = mod.subtitleTr,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -873,10 +881,8 @@ private fun CloudProjectItemCard(
     project: ApkProjectRemote,
     onDelete: () -> Unit
 ) {
-    Surface(
-        color = MaterialTheme.colorScheme.surface,
-        shape = MaterialTheme.shapes.small,
-        tonalElevation = 1.dp,
+    UltraGlassCard(
+        accentColor = if (project.status == "signed") StatusSuccess else StatusInfo,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
@@ -900,7 +906,10 @@ private fun CloudProjectItemCard(
                     if (project.status == "signed") {
                         Icon(imageVector = Icons.Filled.CheckCircle, contentDescription = "İmzalandı", tint = StatusSuccess, modifier = Modifier.size(18.dp))
                     }
-                    IconButton(onClick = onDelete) {
+                    IconButton(
+                        onClick = onDelete,
+                        modifier = Modifier.size(48.dp)
+                    ) {
                         Icon(imageVector = Icons.Filled.Delete, contentDescription = "Bulut projesini sil", tint = MaterialTheme.colorScheme.error)
                     }
                 }
@@ -912,7 +921,8 @@ private fun CloudProjectItemCard(
             )
             if (!project.aiSecuritySummary.isNullOrBlank()) {
                 Surface(
-                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     shape = MaterialTheme.shapes.extraSmall,
                     modifier = Modifier.fillMaxWidth()
                 ) {

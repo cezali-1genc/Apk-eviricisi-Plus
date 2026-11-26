@@ -74,8 +74,7 @@ class ApkTranslatorApp : Application() {
             onlineEngine = onlineEngine,
             geminiEngine = geminiEngine,
             cacheDao = database.translationCacheDao(),
-            historyDao = database.jobHistoryDao(),
-            translationHistoryDao = database.translationHistoryDao()
+            historyDao = database.jobHistoryDao()
         )
     }
 }
