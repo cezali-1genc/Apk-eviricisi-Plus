@@ -1,8 +1,6 @@
 package com.example.apktranslatorpro.ui.screens
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,27 +12,26 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Book
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.FolderSpecial
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.WorkHistory
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -44,7 +41,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -52,21 +48,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.apktranslatorpro.data.local.TranslationProjectEntity
 import com.example.apktranslatorpro.data.local.UserGlossaryEntity
-import com.example.apktranslatorpro.ui.components.StudioBannerTone
-import com.example.apktranslatorpro.ui.components.StudioCalloutBanner
-import com.example.apktranslatorpro.ui.components.StudioEmptyState
-import com.example.apktranslatorpro.ui.components.StudioMetricTile
-import com.example.apktranslatorpro.ui.components.StudioSectionHeader
-import com.example.apktranslatorpro.ui.components.UltraGlassCard
-import com.example.apktranslatorpro.ui.components.UltraStatusPill
-import com.example.ui.theme.StatusSuccess
-import com.example.ui.theme.StatusWarning
 
 /**
  * Manages saved Room translation projects (save/load/duplicate/delete/profiles),
@@ -85,6 +70,7 @@ fun ProjectAndGlossaryScreen(
     onLoadProjectClick: (String) -> Unit,
     onDuplicateProjectClick: (String) -> Unit,
     onDeleteProjectClick: (String) -> Unit,
+    onToggleFavoriteProject: (String, Boolean) -> Unit = { _, _ -> },
     onAddGlossaryTerm: (source: String, target: String) -> Unit,
     onDeleteGlossaryTerm: (source: String) -> Unit,
     onStartWorkManagerClick: () -> Unit,
@@ -96,10 +82,14 @@ fun ProjectAndGlossaryScreen(
 
     var projectName by remember(defaultProjectName) { mutableStateOf(defaultProjectName) }
     var selectedProfile by remember { mutableStateOf("Standart Uygulama") }
+    var showOnlyFavorites by remember { mutableStateOf(false) }
     var glossarySource by remember { mutableStateOf("") }
     var glossaryTarget by remember { mutableStateOf("") }
 
     val profiles = listOf("Standart Uygulama", "Oyun & RPG", "E-Ticaret", "Geliştirici Aracı")
+    val displayedProjects = remember(projects, showOnlyFavorites) {
+        if (showOnlyFavorites) projects.filter { it.isFavorite } else projects
+    }
 
     Box(
         modifier = modifier.fillMaxSize(),
@@ -115,80 +105,45 @@ fun ProjectAndGlossaryScreen(
         ) {
             item {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    IconButton(
-                        onClick = onBackClick,
-                        modifier = Modifier
-                            .minimumInteractiveComponentSize()
-                            .testTag("project_glossary_back")
-                    ) {
+                    IconButton(onClick = onBackClick, modifier = Modifier.testTag("project_glossary_back")) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Geri")
                     }
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("Proje, Özel Sözlük & WorkManager", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Column {
+                        Text("Proje, Özel Sözlük & WorkManager", style = MaterialTheme.typography.titleLarge)
                         Text(
                             text = "Çeviri projelerini kaydedin/çoğaltın, özel sözlük terimlerini kilitleyin ve arka plan derlemesi çalıştırın.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    UltraStatusPill(text = "ROOM DB", color = MaterialTheme.colorScheme.primary)
-                }
-            }
-
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    StudioMetricTile(
-                        label = "Kayıtlı Proje",
-                        value = "${projects.size}",
-                        icon = Icons.Filled.FolderSpecial,
-                        modifier = Modifier.weight(1f)
-                    )
-                    StudioMetricTile(
-                        label = "Sözlük Terimi",
-                        value = "${glossary.size}",
-                        icon = Icons.Filled.Book,
-                        accentColor = MaterialTheme.colorScheme.secondary,
-                        modifier = Modifier.weight(1f)
-                    )
-                    StudioMetricTile(
-                        label = "Arka Plan",
-                        value = if (isBackgroundWorkRunning) "Çalışıyor" else "Hazır",
-                        icon = Icons.Filled.WorkHistory,
-                        accentColor = if (isBackgroundWorkRunning) StatusWarning else StatusSuccess,
-                        modifier = Modifier.weight(1f)
-                    )
                 }
             }
 
             // WorkManager Card
             item {
-                UltraGlassCard(accentColor = MaterialTheme.colorScheme.primary) {
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    shape = MaterialTheme.shapes.medium,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        StudioSectionHeader(
-                            icon = Icons.Filled.WorkHistory,
-                            title = "WorkManager Arka Plan Otomasyonu",
-                            subtitle = "Uzun APK çeviri ve derleme görevlerini arka planda yürütün",
-                            trailing = {
-                                UltraStatusPill(
-                                    text = if (isBackgroundWorkRunning) "AKTİF" else "BEKLEMEDE",
-                                    color = if (isBackgroundWorkRunning) StatusWarning else StatusSuccess,
-                                    showDot = isBackgroundWorkRunning
-                                )
-                            }
-                        )
-                        StudioCalloutBanner(
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(Icons.Filled.WorkHistory, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                            Text("WorkManager Arka Plan Otomasyonu", style = MaterialTheme.typography.titleMedium)
+                        }
+                        Text(
                             text = "Durum: $backgroundWorkStatus",
-                            tone = if (isBackgroundWorkRunning) StudioBannerTone.WARNING else StudioBannerTone.INFO
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary
                         )
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -223,17 +178,22 @@ fun ProjectAndGlossaryScreen(
 
             // Save Project Card
             item {
-                UltraGlassCard(accentColor = MaterialTheme.colorScheme.secondary) {
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    shape = MaterialTheme.shapes.medium,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        StudioSectionHeader(
-                            icon = Icons.Filled.FolderSpecial,
-                            title = "Çeviri Projesi & Profiller",
-                            subtitle = "Durumu yerel Room veritabanında saklayın ve istediğiniz zaman geri yükleyin",
-                            accentColor = MaterialTheme.colorScheme.secondary
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(Icons.Filled.FolderSpecial, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                            Text("Çeviri Projesi & Profiller", style = MaterialTheme.typography.titleMedium)
+                        }
                         OutlinedTextField(
                             value = projectName,
                             onValueChange = { projectName = it },
@@ -268,53 +228,66 @@ fun ProjectAndGlossaryScreen(
                             Spacer(Modifier.width(8.dp))
                             Text("Aktif APK Projesini Kaydet (Room)")
                         }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("Kayıtlı Projeler (${displayedProjects.size})", style = MaterialTheme.typography.titleSmall)
+                            FilterChip(
+                                selected = showOnlyFavorites,
+                                onClick = { showOnlyFavorites = !showOnlyFavorites },
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = if (showOnlyFavorites) Icons.Filled.Star else Icons.Filled.StarBorder,
+                                        contentDescription = null
+                                    )
+                                },
+                                label = { Text("Sadece Favoriler") },
+                                modifier = Modifier.testTag("filter_favorite_projects_chip")
+                            )
+                        }
                     }
                 }
             }
 
-            if (projects.isEmpty()) {
-                item {
-                    StudioEmptyState(
-                        icon = Icons.Filled.FolderSpecial,
-                        title = "Henüz Kayıtlı Proje Yok",
-                        subtitle = "Bir APK açtıktan sonra projenizi buradan anlık görüntü olarak kaydedebilirsiniz."
-                    )
-                }
-            } else {
-                items(projects, key = { it.projectId }) { proj ->
-                    Surface(
-                        color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
+            items(displayedProjects, key = { it.projectId }) { proj ->
+                Surface(
+                    color = MaterialTheme.colorScheme.surface,
+                    shape = MaterialTheme.shapes.small,
+                    tonalElevation = 1.dp,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                            modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                Text(proj.projectName, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                            IconButton(
+                                onClick = { onToggleFavoriteProject(proj.projectId, proj.isFavorite) },
+                                modifier = Modifier.testTag("favorite_project_${proj.projectId}")
+                            ) {
+                                Icon(
+                                    imageVector = if (proj.isFavorite) Icons.Filled.Star else Icons.Filled.StarBorder,
+                                    contentDescription = "Favorilere ekle/çıkar",
+                                    tint = if (proj.isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(proj.projectName, style = MaterialTheme.typography.titleSmall)
                                 Text(
                                     text = "${proj.profileName} • ${proj.sourceLangCode.uppercase()}→${proj.targetLangCode.uppercase()} • ${proj.translatedCount}/${proj.entryCount}",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
-                            Row(verticalAlignment = Alignment.CenterVertically) {
+                            Row {
                                 TextButton(onClick = { onLoadProjectClick(proj.projectId) }) { Text("Yükle") }
-                                IconButton(
-                                    onClick = { onDuplicateProjectClick(proj.projectId) },
-                                    modifier = Modifier.minimumInteractiveComponentSize()
-                                ) {
+                                IconButton(onClick = { onDuplicateProjectClick(proj.projectId) }) {
                                     Icon(Icons.Filled.ContentCopy, contentDescription = "Çoğalt")
                                 }
-                                IconButton(
-                                    onClick = { onDeleteProjectClick(proj.projectId) },
-                                    modifier = Modifier.minimumInteractiveComponentSize()
-                                ) {
+                                IconButton(onClick = { onDeleteProjectClick(proj.projectId) }) {
                                     Icon(Icons.Filled.Delete, contentDescription = "Sil", tint = MaterialTheme.colorScheme.error)
                                 }
                             }
@@ -325,17 +298,16 @@ fun ProjectAndGlossaryScreen(
 
             // Custom User Glossary Card
             item {
-                UltraGlassCard(accentColor = MaterialTheme.colorScheme.tertiary) {
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    shape = MaterialTheme.shapes.medium,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        StudioSectionHeader(
-                            icon = Icons.Filled.Book,
-                            title = "Özel Kullanıcı Sözlüğü (${glossary.size})",
-                            subtitle = "Çeviri motorlarının dokunmayacağı sabit marka & terim eşleşmeleri",
-                            accentColor = MaterialTheme.colorScheme.tertiary
-                        )
+                        Text("Özel Kullanıcı Sözlüğü (${glossary.size})", style = MaterialTheme.typography.titleMedium)
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -374,40 +346,15 @@ fun ProjectAndGlossaryScreen(
                             Spacer(Modifier.width(6.dp))
                             Text("Sözlük Terimini Sabitle")
                         }
-                        if (glossary.isEmpty()) {
-                            StudioEmptyState(
-                                icon = Icons.Filled.Book,
-                                title = "Özel Sözlük Boş",
-                                subtitle = "Yukarıdan sabit çeviri çifti ekleyerek terminoloji tutarlılığı sağlayın."
-                            )
-                        } else {
-                            glossary.forEach { term ->
-                                Surface(
-                                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
-                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                                    shape = RoundedCornerShape(10.dp),
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(horizontal = 12.dp, vertical = 6.dp),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Text(
-                                            text = "${term.sourceTerm} → ${term.preferredTranslation}",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            fontWeight = FontWeight.Medium,
-                                            modifier = Modifier.weight(1f)
-                                        )
-                                        IconButton(
-                                            onClick = { onDeleteGlossaryTerm(term.sourceTerm) },
-                                            modifier = Modifier.minimumInteractiveComponentSize()
-                                        ) {
-                                            Icon(Icons.Filled.Delete, contentDescription = "Terimi sil", tint = MaterialTheme.colorScheme.error)
-                                        }
-                                    }
+                        glossary.forEach { term ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text("${term.sourceTerm} → ${term.preferredTranslation}", style = MaterialTheme.typography.bodySmall)
+                                IconButton(onClick = { onDeleteGlossaryTerm(term.sourceTerm) }) {
+                                    Icon(Icons.Filled.Delete, contentDescription = "Terimi sil", tint = MaterialTheme.colorScheme.error)
                                 }
                             }
                         }
@@ -417,49 +364,20 @@ fun ProjectAndGlossaryScreen(
 
             // Built-in Kurulum & Kullanım Rehberi
             item {
-                val steps = listOf(
-                    "Çalışma Alanı'ndan tek veya toplu APK seçin (orijinal dosya SAF üzerinde salt okunur korunur).",
-                    "105+ dilden hedef dilinizi ve çeviri motorunu (Otomatik / ML Kit / Gemini AI / REST API) seçin.",
-                    "Önizleme sekmesinde çevirileri düzenleyin, kilitleyin, kalite raporunu görün veya JSON/CSV/XML dışa aktarın.",
-                    "Araçlar > Yan Yana XML Karşılaştırma ve Git Clone ile değişiklikleri inceleyin, tek dokunuşla v1/v2/v3 imzalı APK alın."
-                )
-                UltraGlassCard(accentColor = MaterialTheme.colorScheme.primary) {
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)),
+                    shape = MaterialTheme.shapes.medium,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
                     Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                        modifier = Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        StudioSectionHeader(
-                            icon = Icons.Filled.Info,
-                            title = "Kısa Kullanım Rehberi",
-                            subtitle = "4 adımda APK yerelleştirme iş akışı"
-                        )
-                        steps.forEachIndexed { idx, stepText ->
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                verticalAlignment = Alignment.Top
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(22.dp)
-                                        .clip(CircleShape)
-                                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        text = "${idx + 1}",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-                                }
-                                Text(
-                                    text = stepText,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.weight(1f)
-                                )
-                            }
-                        }
+                        Text("Kısa Kullanım Rehberi", style = MaterialTheme.typography.titleSmall)
+                        Text("1. Çalışma Alanı'ndan tek veya toplu APK seçin (orijinal dosya SAF üzerinde salt okunur korunur).", style = MaterialTheme.typography.bodySmall)
+                        Text("2. 105+ dilden hedef dilinizi ve çeviri motorunu (Otomatik / ML Kit / Gemini AI / REST API) seçin.", style = MaterialTheme.typography.bodySmall)
+                        Text("3. Önizleme sekmesinde çevirileri düzenleyin, kilitleyin, kalite raporunu görün veya JSON/CSV/XML dışa aktarın.", style = MaterialTheme.typography.bodySmall)
+                        Text("4. Araçlar > Yan Yana XML Karşılaştırma ve Git Clone ile değişiklikleri inceleyin, tek dokunuşla v1/v2/v3 imzalı APK alın.", style = MaterialTheme.typography.bodySmall)
                     }
                 }
             }

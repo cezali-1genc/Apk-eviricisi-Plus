@@ -1,6 +1,7 @@
 package com.example.apktranslatorpro.core.translation
 
 import android.content.Context
+import com.example.apktranslatorpro.domain.model.DetectedLanguageCandidate
 import com.example.apktranslatorpro.domain.model.LanguageOption
 import com.example.apktranslatorpro.domain.model.OfflineModelState
 import com.google.mlkit.common.model.DownloadConditions
@@ -22,13 +23,23 @@ class MlKitTranslationEngine(private val context: Context) {
     }.getOrNull()
 
     suspend fun detectLanguage(samples: List<String>): Pair<LanguageOption, Float> {
+        val candidates = detectLanguageWithCandidates(samples)
+        val top = candidates.firstOrNull()
+        return if (top != null) {
+            top.language to top.confidence
+        } else {
+            LanguageOption.ENGLISH to 0.5f
+        }
+    }
+
+    suspend fun detectLanguageWithCandidates(samples: List<String>): List<DetectedLanguageCandidate> {
         val cleanSamples = samples
             .map { it.replace(Regex("""<[^>]+>|%\d*\$?[sdif]|\\n"""), " ").trim() }
             .filter { it.length >= 4 }
-            .take(25)
+            .take(30)
 
         if (cleanSamples.isEmpty()) {
-            return LanguageOption.ENGLISH to 0.5f
+            return listOf(DetectedLanguageCandidate(LanguageOption.ENGLISH, 0.5f))
         }
 
         val combined = cleanSamples.joinToString(". ").take(1200)
@@ -36,19 +47,20 @@ class MlKitTranslationEngine(private val context: Context) {
             runCatching { MlKitContext.initializeIfNeeded(context) }
             val identifier = LanguageIdentification.getClient(
                 LanguageIdentificationOptions.Builder()
-                    .setConfidenceThreshold(0.35f)
+                    .setConfidenceThreshold(0.25f)
                     .build()
             )
             val possible = identifier.identifyPossibleLanguages(combined).await()
             identifier.close()
-            val top = possible.firstOrNull { it.languageTag != "und" }
-            if (top != null) {
-                LanguageOption.fromCode(top.languageTag) to top.confidence
-            } else {
-                heuristicDetect(combined)
-            }
+            val mapped = possible
+                .filter { it.languageTag != "und" }
+                .map { DetectedLanguageCandidate(LanguageOption.fromCode(it.languageTag), it.confidence) }
+                .distinctBy { it.language }
+                .take(4)
+            if (mapped.isNotEmpty()) mapped else listOf(heuristicDetect(combined).let { DetectedLanguageCandidate(it.first, it.second) })
         } catch (_: Throwable) {
-            heuristicDetect(combined)
+            val h = heuristicDetect(combined)
+            listOf(DetectedLanguageCandidate(h.first, h.second))
         }
     }
 

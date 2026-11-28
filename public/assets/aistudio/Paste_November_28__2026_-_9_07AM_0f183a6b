@@ -1,0 +1,962 @@
+Yüklediğin 6 tasarım görselini referans aldım. Ortak tasarım dili; **premium koyu tema, neon mor–mavi–camgöbeği ışık efektleri, profesyonel kontrol paneli, gerçek APK dosya önizlemeleri, modüler araç kartları ve mobil uyumlu ekranlar.**
+
+Aşağıdaki metin, mevcut APK Translator Pro projesini koruyarak **INFINITY ULTRA MAX sürümüne dönüştürmek için tek parça uygulanabilir geliştirme komutudur.** Özellikle önemli bir kural ekledim: 300+ özellik yalnızca ekranda gösterilmeyecek; her biri gerçek işlev, test ve hata yönetimiyle projeye entegre edilecek. Tamamlanmayan özellikler çalışıyor gibi gösterilmeyecek.
+
+# APK TRANSLATOR PRO – INFINITY ULTRA MAX
+
+## SMART INFINITY ENGINE • VISUAL PREVIEW STUDIO • AI TRANSLATION ENGINE • ULTRA APK BUILDER
+
+**ANA GELİŞTİRME TALİMATI – MEVCUT PROJEYİ KORU, GELİŞTİR, GERÇEKTEN ÇALIŞTIR VE YENİDEN DERLE**
+
+Mevcut APK Translator Pro uygulamasını baştan savma şekilde yeniden yazma. Öncelikle mevcut Android Studio projesini, kaynak kodlarını, paket yapısını, modüllerini, bağımlılıklarını, veritabanını, ekranlarını, izinlerini, servislerini ve mevcut çalışan özelliklerini ayrıntılı şekilde incele.
+
+Uygulamanın mevcut bütünlüğünü koruyarak APK TRANSLATOR PRO – INFINITY ULTRA MAX sürümüne yükselt.
+
+Yüklediğim tasarım görsellerini arayüz ve kullanıcı deneyimi için ana görsel referans olarak kullan. Görsellerdeki ekranları yalnızca taklit eden statik tasarımlar üretme; aynı işlevleri gerçek kaynak kodlarıyla çalışan ekranlara dönüştür.
+
+---
+
+# 1. DEĞİŞMEZ PROJE KURALLARI
+
+1. Mevcut proje kaynak kodlarını incelemeden dosya silme veya değiştirme.
+2. Mevcut çalışan özellikleri bozma.
+3. Paket adını, imzalama yapılandırmasını, veritabanı şemasını ve uygulama kimliğini gerekmedikçe değiştirme.
+4. Mevcut kullanıcı verilerini ve projelerini koru.
+5. Yeni özellikleri modüler mimariyle entegre et.
+6. Kullanılmayan modülleri otomatik başlatma.
+7. Ağır işlemleri ana UI thread üzerinde çalıştırma.
+8. Sahte işlem, sahte ilerleme çubuğu, örnek sonuç veya çalışıyormuş gibi görünen buton kullanma.
+9. Gerçek API bağlantısı yoksa API bağlıymış gibi gösterme.
+10. API anahtarlarını kaynak koduna sabitleme.
+11. Hata oluştuğunda uygulamanın tamamını çökertme.
+12. Her işlemde orijinal dosyaları koru.
+13. Kaynak dosyalarını ve değişiklikleri sürüm kontrolüyle yönet.
+14. Her özellik için gerçek işlev ve test oluştur.
+15. Uygulamayı gerçek Android Studio projesi olarak teslim et.
+
+**Önemli:** 300+ özellik hedefi, 300 adet boş menü veya göstermelik buton oluşturmak anlamına gelmez. Özellikler gerçek işlevleri olan modüller olarak uygulanmalıdır. Bir özellik teknik veya lisans nedeniyle uygulanamıyorsa bunu açıkça belirt; sahte şekilde tamamlandı olarak işaretleme.
+
+# 2. PROJE GÖRSEL KİMLİĞİ
+
+Uygulama adı:
+
+**APK TRANSLATOR PRO – INFINITY ULTRA MAX**
+
+Motor kimliği:
+
+- SMART INFINITY ENGINE
+- VISUAL PREVIEW STUDIO
+- AI TRANSLATION ENGINE
+- ULTRA APK BUILDER
+- APK ANALYSIS ENGINE
+- RESOURCE EDITOR STUDIO
+- INFINITY PERFORMANCE MANAGER
+
+Görsel tasarım:
+
+- Premium koyu lacivert ve siyah arka plan.
+- Neon mor ve elektrik mavisi vurgular.
+- Camgöbeği ışık çizgileri.
+- Kontrollü mor-mavi geçişler.
+- Modern Material 3 bileşenleri.
+- Yuvarlatılmış profesyonel kartlar.
+- Okunaklı tipografi.
+- Gerçek uygulama ikonları.
+- Tutarlı animasyonlar.
+- İsteğe bağlı ışık efektleri.
+- Göz yormayan karanlık mod.
+- Erişilebilir renk kontrastı.
+- Tablet, telefon ve farklı ekran boyutlarına uyum.
+
+Neon efektlerini sürekli çalışan ağır animasyonlarla oluşturma. Animasyonlar ekran görünürken çalışmalı, ekran kapandığında veya uygulama arka plana geçtiğinde durmalıdır.
+
+Tasarım referanslarındaki ana ekran, APK çeviri ekranı, analiz ekranı, görsel galeri, kod editörü, APK Builder, Sketchware Tool, GitHub ekranı ve AI asistanı ayrı işlevsel ekranlar olarak geliştirilmelidir.
+
+# 3. SMART INFINITY ENGINE
+
+Bütün sistemin merkezinde kaynak kullanımını yöneten hafif bir motor bulunmalıdır.
+
+Zorunlu bileşenler:
+
+- Lazy Loading
+- Lazy Initialization
+- Dynamic Module Manager
+- Smart Resource Manager
+- Background Task Manager
+- Adaptive Performance
+- Intelligent Cache
+- Cache Eviction
+- Memory Leak Detection
+- Task Scheduler
+- Priority Queue
+- Automatic Recovery
+- Battery Optimization
+- Thermal Protection
+- Storage Monitor
+- Process Cancellation
+- Task Persistence
+- Crash Recovery
+- Resource Cleanup
+- Module Lifecycle Manager
+- Network State Manager
+- Concurrent Task Controller
+- Work Queue Manager
+- Storage Permission Manager
+- Performance Diagnostics
+
+Çalışma kuralları:
+
+- Kullanılmayan AI modelleri RAM üzerinde tutulmamalı.
+- OCR motoru yalnızca OCR işlemi başlatıldığında yüklenmeli.
+- Görsel işleme motoru yalnızca ihtiyaç duyulduğunda açılmalı.
+- APK analiz motoru işlem tamamlandığında kaynaklarını serbest bırakmalı.
+- Ağır dosya işlemleri WorkManager veya uygun arka plan işleme altyapısıyla yürütülmeli.
+- Uzun işlemler kullanıcı tarafından iptal edilebilmeli.
+- İşlem durumu uygulama yeniden açıldığında güvenli şekilde kurtarılabilmeli.
+- Aynı dosya üzerinde çakışan işlemler engellenmeli.
+- Dosya bozulması riski bulunan işlemler geçici dosyada yapılmalı.
+- Başarılı doğrulamadan sonra hedef dosya atomik olarak değiştirilmelidir.
+
+# 4. 300+ ÖZELLİK İÇİN MODÜLER SİSTEM
+
+Özellikleri aşağıdaki kategorilerde topla:
+
+1. APK analiz.
+2. APK düzenleme.
+3. APK çeviri.
+4. AI çeviri.
+5. Çevrimdışı çeviri.
+6. XML Studio.
+7. JSON Studio.
+8. Kod editörü.
+9. Görsel Studio.
+10. Görsel önizleme.
+11. OCR Studio.
+12. Dil yönetimi.
+13. Model yönetimi.
+14. APK Builder.
+15. APK imzalama.
+16. APK karşılaştırma.
+17. Dosya yönetimi.
+18. Proje yönetimi.
+19. Otomasyon.
+20. Güvenlik analizi.
+21. Kalite kontrol.
+22. Yedekleme.
+23. Performans kontrolü.
+24. Raporlama.
+25. Geliştirici araçları.
+
+Her kategori kendi modülüne sahip olmalıdır.
+
+Her modül için:
+
+- Module ID
+- Module Name
+- Module Version
+- Module State
+- Required Permissions
+- Required Dependencies
+- Memory Estimate
+- Initialization Method
+- Shutdown Method
+- Error Handler
+- Test Status
+- Availability Status
+
+Modül durumları:
+
+- Kullanılabilir
+- Kurulu
+- Etkin
+- Devre dışı
+- İndiriliyor
+- Hazırlanıyor
+- Güncelleme gerekiyor
+- Hata oluştu
+- Uyumsuz
+- İzin gerekiyor
+
+Bir modül hata verdiğinde diğer bağımsız modüller çalışmaya devam etmelidir.
+
+İsteğe bağlı büyük modeller ve motorlar kullanıcı onayıyla indirilmeli, sürümleri doğrulanmalı ve ihtiyaç sona erdiğinde bellekte tutulmamalıdır.
+
+# 5. APK ANALİZ ENGINE
+
+Gerçek APK dosyası seçildiğinde aşağıdaki bilgileri çıkar:
+
+- APK adı
+- Paket adı
+- Uygulama adı
+- Sürüm adı
+- Version Code
+- Minimum Android sürümü
+- Target SDK
+- Compile SDK bilgisi mevcutsa
+- APK dosya boyutu
+- İmza bilgisi
+- Sertifika bilgisi
+- İzinler
+- Activity listesi
+- Service listesi
+- Receiver listesi
+- Provider listesi
+- Manifest bilgisi
+- DEX dosyaları
+- Native kütüphaneler
+- ABI mimarileri
+- Kaynak dosyaları
+- Dil kaynakları
+- Drawable kaynakları
+- Layout kaynakları
+- XML kaynakları
+- Asset klasörleri
+- Dosya ağacı
+
+Desteklenecek analizler:
+
+- APK yapısı inceleme.
+- Manifest çözümleme.
+- DEX dosyası bilgisi.
+- Native kütüphane inceleme.
+- İzin analizi.
+- Sertifika doğrulama.
+- APK bütünlük kontrolü.
+- Dosya hash hesaplama.
+- APK boyut analizi.
+- Kaynak dosyası sayımı.
+- Kaynak klasörü analizi.
+- Çoklu APK karşılaştırması.
+- Split APK tespiti.
+- APK ve AAB ayrımı.
+- Hata raporu oluşturma.
+
+Desteklenmeyen veya çözümlenemeyen dosyalarda kullanıcıya gerçek hata açıklaması göster.
+
+# 6. ULTRA RESİMLİ ÖNİZLEME STÜDYOSU
+
+Bu modül uygulamanın temel özelliklerinden biri olmalıdır.
+
+APK içerisindeki desteklenen bütün görsel kaynaklarını gerçek küçük resimlerle göster.
+
+Desteklenen formatlar:
+
+- PNG
+- JPG
+- JPEG
+- WEBP
+- GIF
+- BMP
+- SVG
+- XML Drawable
+- Vector Drawable
+- Nine-patch PNG
+- Adaptive Icon
+- Android tarafından desteklenen diğer kaynak türleri
+
+Her dosya için:
+
+- Gerçek küçük resim.
+- Büyük resim görüntüleme.
+- Tam ekran görüntüleme.
+- Yakınlaştırma.
+- Uzaklaştırma.
+- Kaydırma.
+- Döndürme.
+- Dosya yolu.
+- Dosya adı.
+- Dosya formatı.
+- Dosya boyutu.
+- Çözünürlük.
+- Genişlik ve yükseklik.
+- Şeffaflık bilgisi.
+- Renk bilgisi.
+- Density bilgisi.
+- Kaynak klasörü.
+- Son değiştirilme bilgisi mevcutsa.
+- Hash bilgisi.
+
+Görsel galeri:
+
+- Grid görünümü.
+- Liste görünümü.
+- Klasör bazlı görüntüleme.
+- Dosya adına göre sıralama.
+- Boyuta göre sıralama.
+- Formata göre filtreleme.
+- Görsel arama.
+- Toplu seçim.
+- Favoriler.
+- Görsel dışa aktarma.
+- Görsel değiştirme.
+- Görsel yedekleme.
+- Değişiklik geçmişi.
+
+Bir görsele dokunulduğunda gerçek dosyanın önizlemesi açılmalıdır. Dosya okunamıyorsa sahte küçük resim üretme; dosya türünü ve hata nedenini göster.
+
+# 7. GÖRSEL DÜZENLEME MOTORU
+
+Kullanıcı izniyle gerçek APK kaynak dosyaları üzerinde düzenleme yap.
+
+İşlevler:
+
+- PNG dönüştürme.
+- JPG dönüştürme.
+- WEBP dönüştürme.
+- Yeniden boyutlandırma.
+- Kırpma.
+- Döndürme.
+- Sıkıştırma.
+- Kalite ayarı.
+- Şeffaflık koruma.
+- Renk profili kontrolü.
+- Görsel optimizasyonu.
+- Uygulama simgesi düzenleme.
+- Launcher icon önizleme.
+- Adaptive icon önizleme.
+- Drawable önizleme.
+- Density klasörlerini görüntüleme.
+- Ekran yoğunluklarını karşılaştırma.
+- Görsel değiştirme.
+- Toplu görsel işleme.
+- Orijinal dosyaya geri dönme.
+
+Görsel değiştirme sırasında:
+
+1. Orijinal dosyanın yedeğini oluştur.
+2. Yeni dosyanın formatını doğrula.
+3. Android kaynak diziniyle uyumunu kontrol et.
+4. Gerekli density ve çözünürlükleri kontrol et.
+5. Dosya adını ve kaynak referanslarını doğrula.
+6. Değişikliği önizle.
+7. Kullanıcı onayından sonra uygula.
+8. APK yeniden derleme öncesinde kaynak bütünlüğünü kontrol et.
+
+# 8. GERÇEK ÖNCE / SONRA KARŞILAŞTIRMA
+
+Görsel karşılaştırma:
+
+- Orijinal görsel.
+- Düzenlenmiş görsel.
+- Yan yana görünüm.
+- Kaydırmalı karşılaştırma.
+- Yakınlaştırmalı karşılaştırma.
+- Dosya boyutu farkı.
+- Çözünürlük farkı.
+- Format farkı.
+- Şeffaflık farkı.
+- Değişiklik geçmişi.
+
+Çeviri karşılaştırma:
+
+- Orijinal metin.
+- Çevrilmiş metin.
+- Kaynak dosya.
+- Hedef dosya.
+- Değiştirilen satırlar.
+- Eksik çeviriler.
+- Önceki sürüm.
+- Sonraki sürüm.
+
+Uygulama ekranı karşılaştırma:
+
+Gerçek cihaz veya emülatör görüntüsü varsa ekran görüntülerini kullan. Kaynaklardan render edilebilen gerçek ekranlar varsa bunları göster. Gerçek görüntü yoksa sahte uygulama ekranı üretme.
+
+# 9. ULTRA OCR VE AI GÖRSEL MOTORU
+
+- Görselden metin tanıma.
+- OCR metin çıkarma.
+- Görsel üzerindeki yazıları çevirme.
+- Metin alanı seçme.
+- Metin konumlarını belirleme.
+- Çok dilli OCR.
+- Çevrimdışı OCR.
+- OCR sonuçlarını düzenleme.
+- OCR sonuçlarını dışa aktarma.
+- Görsel metin karşılaştırma.
+- AI ile görsel açıklaması.
+- OCR çeviri raporu.
+
+OCR sonuçları kullanıcıya gösterilmeden orijinal görsel üzerinde değişiklik yapılmamalıdır.
+
+Görselin üzerindeki metni değiştirmek, orijinal metni kapatıp yeni metin çizmek anlamına geliyorsa konum, font, renk, arka plan ve hizalama kullanıcı tarafından kontrol edilebilmelidir.
+
+# 10. APK TRANSLATION ENGINE
+
+APK yerelleştirme için gerçek kaynak çözümleme ve yeniden derleme sistemi oluştur.
+
+Desteklenecek kaynaklar:
+
+- strings.xml
+- plurals.xml
+- string-array
+- XML kaynakları
+- Manifest metinleri
+- Uygulama etiketleri
+- Desteklenen JSON kaynakları
+- Desteklenen metin dosyaları
+- HTML kaynakları
+- Kullanıcı tarafından seçilen diğer metin kaynakları
+
+Çeviri özellikleri:
+
+- Otomatik dil algılama.
+- Kaynak dil seçimi.
+- Hedef dil seçimi.
+- 100+ dil için altyapı.
+- Toplu çeviri.
+- Dosya bazlı çeviri.
+- Satır bazlı çeviri.
+- AI destekli çeviri.
+- Teknik terimleri koruma.
+- Değişkenleri koruma.
+- Placeholder koruma.
+- XML tag koruma.
+- Formatlama koruma.
+- Çoğul ifadeleri koruma.
+- Eksik çeviri tespiti.
+- Tekrarlanan metin tespiti.
+- Çeviri belleği.
+- Çeviri geçmişi.
+- Çeviri önizlemesi.
+- Çeviri dışa aktarma.
+- Geri alma.
+- Toplu işlem.
+- Çeviri raporu.
+
+Çeviri sırasında `%1$s`, `%d`, `\n`, XML etiketleri, biçimlendirme karakterleri ve uygulamaya özel değişkenler korunmalıdır.
+
+Kaynak metinler otomatik değiştirilmeden önce karşılaştırma ekranı gösterilmelidir.
+
+# 11. ÇEVRİMDIŞI ÇEVİRİ
+
+İnternet olmadan çalışan çeviri altyapısı oluştur.
+
+- İndirilebilir dil paketleri.
+- Dil paketi sürüm kontrolü.
+- Paket boyutu gösterimi.
+- İndirme durdurma.
+- İndirmeye devam etme.
+- Paket doğrulama.
+- Paket silme.
+- Paket güncelleme.
+- Çevrimdışı dil algılama.
+- Çevrimdışı metin çevirisi.
+- Çevrimdışı OCR entegrasyonu.
+- Yerel çeviri belleği.
+
+Çevrimdışı çeviri yalnızca gerçekten kurulmuş ve desteklenen modellerle çalışmalıdır. İnternet bağlantısı gerektiren bir motor çevrimdışı olarak gösterilmemelidir.
+
+# 12. AI TRANSLATION ENGINE
+
+AI motorları bağımsız sağlayıcı adaptörleriyle tasarlanmalıdır.
+
+- Sağlayıcı yönetimi.
+- Model listesi.
+- API yapılandırması.
+- API anahtarı güvenli saklama.
+- Model seçimi.
+- İstek sınırı kontrolü.
+- Token kullanımı takibi.
+- Hata yönetimi.
+- Bağlantı testi.
+- Model uygunluk kontrolü.
+- İstek iptali.
+- Çeviri önbelleği.
+- Çeviri geçmişi.
+
+API anahtarı bulunmuyorsa kullanıcıya yapılandırma ekranı göster. Çalışmayan AI bağlantısını aktif olarak işaretleme.
+
+# 13. XML STUDIO
+
+- XML görüntüleme.
+- XML düzenleme.
+- Syntax highlighting.
+- Otomatik girinti.
+- Kod katlama.
+- Arama.
+- Değiştir.
+- XML doğrulama.
+- Hata satırı gösterme.
+- Kaynak önizleme.
+- strings.xml düzenleme.
+- Manifest görüntüleme.
+- Drawable XML görüntüleme.
+- Layout XML görüntüleme.
+- Önceki sürüm.
+- Değişiklik karşılaştırma.
+- Kaydetme.
+- Dışa aktarma.
+
+# 14. JSON STUDIO
+
+- JSON görüntüleme.
+- JSON düzenleme.
+- Syntax highlighting.
+- JSON doğrulama.
+- Formatlama.
+- Minify.
+- Ağaç görünümü.
+- Anahtar arama.
+- Değer arama.
+- Anahtar değiştirme.
+- JSON karşılaştırma.
+- JSON dışa aktarma.
+- Hata satırı gösterme.
+
+# 15. KOD EDİTÖRÜ
+
+Desteklenen diller ve dosya türleri:
+
+- Kotlin
+- Java
+- XML
+- JSON
+- HTML
+- CSS
+- JavaScript
+- Markdown
+- TXT
+- Shell
+- Smali
+- Gradle
+- Properties
+- YAML
+- Desteklenen diğer metin tabanlı kaynaklar
+
+İşlevler:
+
+- Syntax highlighting.
+- Satır numarası.
+- Otomatik girinti.
+- Arama.
+- Değiştir.
+- Kod katlama.
+- Çoklu sekme.
+- Dosya ağacı.
+- Kaydet.
+- Farklı kaydet.
+- Geri al.
+- Yinele.
+- Kod kopyalama.
+- Kod dışa aktarma.
+- Değişiklik karşılaştırma.
+- Hata kontrolü.
+- Dosya geçmişi.
+
+# 16. ULTRA APK BUILDER
+
+APK kaynaklarının yeniden paketlenmesi için gerçek derleme zinciri kur.
+
+Gerekli araçların lisanslarını ve Android uyumluluğunu kontrol et.
+
+Desteklenecek işlemler:
+
+- APK kaynaklarını çözümleme.
+- Kaynakları düzenleme.
+- Manifest kontrolü.
+- DEX kaynaklarının yönetimi.
+- Native kütüphane koruma.
+- Resource paketleme.
+- APK yeniden derleme.
+- APK imzalama.
+- İmza doğrulama.
+- APK bütünlük kontrolü.
+- Paket adı kontrolü.
+- Sürüm bilgisi kontrolü.
+- APK dışa aktarma.
+- Derleme raporu.
+- Hata raporu.
+
+Derleme sistemi:
+
+- Gerçek araç zinciri.
+- Araç sürüm kontrolü.
+- Girdi doğrulama.
+- Geçici çalışma klasörü.
+- İşlem günlüğü.
+- İptal edilebilir görev.
+- Hata kodu.
+- Çıktı doğrulama.
+- İmzalama doğrulama.
+- Yeniden deneme.
+
+APK üzerinde yapılan düzenlemeler sonucunda orijinal geliştirici imzasının korunamayabileceğini kullanıcıya açıkça bildir. Başka bir uygulamanın imzasını taklit etme veya güvenlik kontrollerini atlatma özelliği oluşturma.
+
+# 17. APK İMZALAMA VE GÜVENLİK
+
+- APK imza bilgisi inceleme.
+- Sertifika görüntüleme.
+- İmza doğrulama.
+- Kullanıcıya ait imzalama anahtarı.
+- Güvenli anahtar saklama.
+- İmzalama profilleri.
+- İmza geçmişi.
+- APK bütünlük kontrolü.
+- Hash doğrulama.
+- Güvenli çıktı kontrolü.
+
+Özel anahtarları, parolaları ve keystore bilgilerini log dosyalarına yazma.
+
+# 18. DOSYA VE PROJE YÖNETİMİ
+
+- Proje oluşturma.
+- Proje açma.
+- Proje kopyalama.
+- Proje arşivleme.
+- Proje silme.
+- Proje yeniden adlandırma.
+- Proje arama.
+- Favoriler.
+- Son projeler.
+- Proje geçmişi.
+- Dosya ağacı.
+- Toplu dosya seçimi.
+- Dosya dışa aktarma.
+- Klasör oluşturma.
+- Dosya karşılaştırma.
+- Yedekleme.
+- Geri yükleme.
+
+Android Storage Access Framework ve uygun depolama izinlerini kullan. Kullanıcının seçmediği klasörlere izinsiz erişme.
+
+# 19. APK KARŞILAŞTIRMA
+
+İki APK arasında gerçek karşılaştırma yap:
+
+- Paket adı.
+- Sürüm.
+- Manifest.
+- İzinler.
+- Dosya listesi.
+- Dosya boyutları.
+- DEX dosyaları.
+- Native kütüphaneler.
+- Görseller.
+- XML kaynakları.
+- Metin kaynakları.
+- Sertifika bilgileri.
+- Hash farkları.
+
+Değişiklikleri raporla ve kullanıcıya karşılaştırma çıktısını dışa aktarma imkânı ver.
+
+# 20. SKETCHWARE TOOL VE GELİŞTİRİCİ ARAÇLARI
+
+Sketchware benzeri proje geliştirme işlevlerini bağımsız bir modül olarak tasarla.
+
+- Yeni proje oluşturma.
+- Mevcut projeyi açma.
+- Proje dosyalarını görüntüleme.
+- Kod editörü.
+- XML editörü.
+- Görsel tasarım alanı.
+- Manifest düzenleme.
+- Kaynak yönetimi.
+- Blok tabanlı geliştirme altyapısı.
+- Proje derleme entegrasyonu.
+
+Üçüncü taraf Sketchware veya başka araçların kodunu, markasını ya da lisanslı varlıklarını izinsiz kopyalama. Açık kaynak bileşenlerde lisans şartlarına uy. Bu modülün gerçekten çalışan özelliklerini ve desteklenmeyen kısımlarını açıkça belirt.
+
+# 21. GITHUB YÖNETİMİ
+
+Kullanıcı onayıyla GitHub entegrasyonu:
+
+- GitHub hesabı bağlantısı.
+- Repository listeleme.
+- Repository oluşturma.
+- Clone.
+- Pull.
+- Push.
+- Commit geçmişi.
+- Branch yönetimi.
+- Release görüntüleme.
+- Dosya görüntüleme.
+- Değişiklik karşılaştırma.
+
+Token ve erişim bilgilerini güvenli sakla. Kullanıcı onayı olmadan repository üzerinde değişiklik yapma.
+
+# 22. AI CODING ASSISTANT
+
+- Kod açıklama.
+- Kod üretme.
+- Hata açıklama.
+- Hata düzeltme önerisi.
+- XML düzenleme desteği.
+- Kotlin desteği.
+- Java desteği.
+- JSON desteği.
+- HTML/CSS/JS desteği.
+- APK analiz raporu açıklama.
+- Çeviri önerisi.
+- Kod karşılaştırma.
+- Kod kopyalama.
+- İsteğe bağlı API sağlayıcısı.
+
+Üretilen kodu otomatik uygulama. Önce diff göster ve kullanıcı onayı iste.
+
+# 23. DİL VE RTL DESTEĞİ
+
+Uygulamanın kullanıcı arayüzü en az şu dilleri desteklemelidir:
+
+- Türkçe
+- English
+- العربية
+
+Arapça için gerçek RTL düzeni uygula.
+
+Tüm kullanıcı arayüzü metinleri merkezi yerelleştirme kaynaklarından gelmelidir. Sabit metinleri ekranların içine dağınık şekilde yazma.
+
+Çevrilen APK kaynaklarının diliyle uygulamanın kendi arayüz dilini birbirinden bağımsız yönet.
+
+# 24. ULTRA GÖRSEL PERFORMANS
+
+10.000 görsel içeren klasörlerde bütün görselleri aynı anda belleğe yükleme.
+
+Kullan:
+
+- Thumbnail generation.
+- Thumbnail caching.
+- Image downsampling.
+- Bitmap pooling.
+- Lazy image loading.
+- Grid pagination.
+- Virtualized image list.
+- Bellek sınırlandırması.
+- Gereksiz bitmap temizliği.
+- Görsel yükleme iptali.
+- Arka plan işleme.
+- Büyük görseller için örnekleme.
+
+Görsel önizleme sırasında kaydırma akıcı olmalı. Kullanıcı ekranı terk ettiğinde gereksiz görsel işlemleri iptal et.
+
+# 25. CİHAZ PERFORMANS PROFİLLERİ
+
+**EKONOMİ**
+
+- Düşük RAM kullanımı.
+- Sınırlı eşzamanlı görev.
+- Küçük önbellek.
+- Gereksiz animasyonların kapatılması.
+- Düşük arka plan tüketimi.
+
+**DENGELİ**
+
+- Normal görev yoğunluğu.
+- Kontrollü önbellek.
+- Optimize edilmiş görsel yükleme.
+- Dengeli eşzamanlı işlem.
+
+**ULTRA**
+
+- Cihaz kapasitesi uygunsa artırılmış eşzamanlı işlem.
+- Daha büyük önbellek.
+- Hızlandırılmış iş akışı.
+- Kontrollü görsel işleme.
+
+Ultra mod RAM, CPU, pil ve sıcaklık sınırlarını aşmamalıdır.
+
+# 26. GÜVENLİK VE HUKUKİ UYUM
+
+- Kullanıcının sahip olduğu veya düzenleme yetkisine sahip olduğu APK dosyaları üzerinde işlem yap.
+- Üçüncü taraf uygulama lisanslarına saygı göster.
+- Telif hakkı korumasını aşma.
+- Lisans doğrulamasını atlatma.
+- DRM veya ücretli özellik kilitlerini kırma.
+- Başka uygulamaların imzalarını taklit etme.
+- Zararlı kod gizleme veya güvenlik kontrollerini devre dışı bırakma.
+- Kullanıcı dosyalarını izinsiz sunucuya yükleme.
+- Gizlilik politikasını uygulama davranışıyla uyumlu tut.
+- Veri toplama işlemlerini açıkça bildir.
+- Harici servis bağlantılarında HTTPS kullan.
+- API anahtarlarını güvenli sakla.
+- Kullanıcı verilerini silme ve dışa aktarma seçenekleri sun.
+
+Harici web bağlantıları uygulama içinde güvenli WebView ile veya varsayılan tarayıcıda açılabilmelidir. Gerekli durumlarda varsayılan tarayıcıya yönlendir.
+
+# 27. MODÜL DURUM PANELİ
+
+Her modülün gerçek durumunu gösteren kontrol paneli oluştur.
+
+Gösterilecek bilgiler:
+
+- Modül adı.
+- Sürüm.
+- Etkinlik durumu.
+- Kullanılabilirlik.
+- İzin durumu.
+- Bağımlılık durumu.
+- Bellek kullanımı ölçülebiliyorsa gerçek değeri.
+- Son işlem.
+- Son hata.
+- Test durumu.
+
+Ölçülmeyen RAM, CPU, başarı oranı veya işlem sayısını uydurma.
+
+# 28. GERÇEK TEST VE KALİTE KONTROL
+
+Testleri gerçek Android cihazlarda ve emülatörde gerçekleştir.
+
+Test kapsamı:
+
+- Soğuk açılış.
+- Sıcak açılış.
+- Ana ekran geçişleri.
+- RAM kullanımı.
+- CPU kullanımı.
+- Pil tüketimi.
+- Görsel önizleme.
+- Büyük APK analizi.
+- Çoklu APK kuyruğu.
+- Büyük dosya işlemleri.
+- Arka plan işlemleri.
+- Bellek sızıntısı.
+- Uzun süreli kullanım.
+- Ekran döndürme.
+- Uygulamanın arka plana geçmesi.
+- İşlem kurtarma.
+- Düşük bellek senaryosu.
+- Dosya izinleri.
+- İnternet kesilmesi.
+- Çevrimdışı kullanım.
+- Çeviri doğruluğu için örnek testler.
+- APK yeniden derleme.
+- İmza doğrulama.
+- APK kurulumu.
+- Uygulamanın açılması.
+
+Birim testleri, entegrasyon testleri ve UI testleri ekle.
+
+Test edilmemiş bir özelliği başarılı olarak işaretleme.
+
+# 29. ANDROID STUDIO VE GERÇEK KAYNAK KODU
+
+Proje Android Studio ile açılabilir olmalıdır.
+
+Mevcut teknoloji yığınına uyumlu şekilde Kotlin, Java, Jetpack Compose veya mevcut arayüz altyapısını koru.
+
+Projede aşağıdaki sorumlulukları ayrı katmanlarda yönet:
+
+- UI
+- Navigation
+- Domain
+- Data
+- Database
+- APK Analysis
+- Translation
+- Resource Editing
+- Image Preview
+- OCR
+- AI Providers
+- Build Engine
+- Signing
+- File Management
+- Background Tasks
+- Security
+- Diagnostics
+- Settings
+
+Mevcut proje mimarisi farklıysa zorla yeniden yazma. Önce mevcut yapıya uygun entegrasyon planı oluştur.
+
+Her modülün kendi hata yönetimi ve testleri olmalıdır.
+
+# 30. KURAL 2 – PROJEYİ GERÇEKTEN GÜNCELLE VE YENİDEN DERLE
+
+Bu talimat zorunludur:
+
+1. Mevcut kaynak kodlarını incele.
+2. Eksik ve hatalı alanları raporla.
+3. Geliştirme planını oluştur.
+4. Kaynak kodlarını gerçekten güncelle.
+5. Yeni modülleri projeye entegre et.
+6. Gradle bağımlılıklarını doğrula.
+7. Sürüm uyumsuzluklarını gider.
+8. Manifest ve izinleri kontrol et.
+9. Kaynak dosyalarını doğrula.
+10. Birim testlerini çalıştır.
+11. Entegrasyon testlerini çalıştır.
+12. UI testlerini çalıştır.
+13. Lint kontrolü gerçekleştir.
+14. Clean işlemi uygula.
+15. Debug derlemesi gerçekleştir.
+16. Release derlemesini gerçekleştir.
+17. APK imzasını doğrula.
+18. APK bütünlüğünü kontrol et.
+19. Gerçek cihazda kurulum ve açılış testi yap.
+20. Başarısız testleri raporla ve mümkünse düzelt.
+21. Son kaynak kodunu Android Studio projesi olarak hazırla.
+
+Teslim edilecekler:
+
+- Tam Android Studio kaynak projesi.
+- Gradle yapılandırmaları.
+- Gerekli kaynak dosyaları.
+- Gerekli lisans bildirimleri.
+- Test raporu.
+- Değişiklik günlüğü.
+- Derleme talimatları.
+- Başarılı derlenmiş APK.
+- Gerekliyse AAB.
+- Kaynak projenin ZIP arşivi.
+
+APK/AAB dosyasını yalnızca gerçekten oluşturulmuş, imzası doğrulanmış ve test edilmişse teslim et. Derleme başarısızsa bunu gizleme veya çalışmayan APK'yı başarılı olarak sunma.
+
+# 31. DEVELOPER BRANDING – UYGULAMAYA ENTEGRE ET
+
+Geliştirici kimliği uygulamanın Hakkında, Profil ve Geliştirici Bilgileri ekranlarına entegre edilmelidir.
+
+**CEZALI 1GENÇ [S-G] ꪜ**
+
+**SeRhAt GüNeR | Geliştirici**
+
+Android • iOS • Web
+
+Yapay Zeka
+
+Oyun • Yazılım • Teknoloji
+
+**FİKİR → KOD → PROJE → GELECEK**
+
+E-posta: [cezali.1genc@gmail.com](mailto:cezali.1genc@gmail.com)
+
+Web sitesi: [https://website-with-animated-background-rzvm.b12sites.com/](https://website-with-animated-background-rzvm.b12sites.com/)
+
+© 2026 CEZALI 1GENÇ [S-G] ꪜ
+
+Bu geliştirici bilgileri uygulama arayüzüne gerçek şekilde entegre edilmelidir. Ancak mevcut üçüncü taraf kodların, kütüphanelerin ve lisansların asıl sahipliği yanlış biçimde CEZALI 1GENÇ'e aktarılmamalıdır. Üçüncü taraf lisans ve telif bildirimleri korunmalıdır.
+
+# 32. SONUÇ VE TESLİMAT KABUL KRİTERLERİ
+
+Proje aşağıdaki koşullar sağlanmadan tamamlandı kabul edilmeyecektir:
+
+- Mevcut uygulama işlevleri korunmuş olmalı.
+- Yeni özellikler gerçek kaynak koduyla entegre edilmiş olmalı.
+- Modüller bağımsız çalışmalı.
+- Kullanılmayan motorlar gereksiz RAM tüketmemeli.
+- APK içindeki görseller gerçek küçük resimlerle görüntülenmeli.
+- Görseller gerçek dosyalara uygulanabilmeli.
+- Çeviri kaynakları gerçek şekilde düzenlenebilmeli.
+- Önce/sonra karşılaştırması gerçek dosyaları göstermeli.
+- Çevrimdışı özellikler gerçekten çevrimdışı çalışmalı.
+- AI özellikleri gerçek sağlayıcı bağlantısı kullanmalı.
+- APK yeniden derleme ve imzalama gerçek araçlarla yapılmalı.
+- Hatalar kullanıcıya anlaşılır şekilde gösterilmeli.
+- Türkçe, İngilizce ve Arapça arayüz çalışmalı.
+- Android Studio kaynak projesi açılabilmeli.
+- Temiz derleme ve test sonuçları raporlanmalı.
+- Teslim edilen APK doğrulanmış olmalı.
+
+**NİHAİ HEDEF:**
+
+APK TRANSLATOR PRO – INFINITY ULTRA MAX; APK çeviri, analiz, düzenleme, görsel önizleme, OCR, kod düzenleme, kaynak yönetimi, APK oluşturma ve imzalama işlevlerini tek bir profesyonel platformda birleştiren, modüler, hızlı, güvenli ve gerçek işlemler gerçekleştiren bir Android geliştirme stüdyosu olmalıdır.
+
+Özellik sayısı uğruna performanstan vazgeçme. Görsellik uğruna işlevsellikten vazgeçme. Hız uğruna dosya güvenliğini bozma. Çalışmayan özellikleri çalışıyor gibi gösterme.
+
+**APK TRANSLATOR PRO – INFINITY ULTRA MAX**
+
+**SMART INFINITY ENGINE**
+
+**CEZALI 1GENÇ [S-G] ꪜ**
+
+**FİKİR → KOD → PROJE → GELECEK**
+
+**Önemli teknik not:** Bu komut, geliştirme aracına verilecek eksiksiz bir uygulama talimatıdır; tek başına APK'yı derlemiş veya 300+ özelliği çalışır hâle getirmiş olmaz. Bunun için mevcut Android Studio kaynak projesinin de geliştirme ortamında bulunması gerekir. Özellikle APK çözümleme, yeniden paketleme ve imzalama zinciri gerçek araçlarla doğrulanmalıdır.

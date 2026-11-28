@@ -7,7 +7,6 @@ import com.example.apktranslatorpro.core.apk.ApkPackager
 import com.example.apktranslatorpro.core.apk.ApkRecoveryValidator
 import com.example.apktranslatorpro.core.apk.ApkToolkitInspector
 import com.example.apktranslatorpro.core.apk.ArscTable
-import com.example.apktranslatorpro.core.security.ApkIntegrityHelper
 import com.example.apktranslatorpro.core.security.ApkIntegrityReport
 import com.example.apktranslatorpro.core.security.ApkSecurityUtils
 import com.example.apktranslatorpro.core.security.SafApkVerificationResult
@@ -16,17 +15,22 @@ import com.example.apktranslatorpro.core.signing.ApkSignerEngine
 import com.example.apktranslatorpro.core.text.PlaceholderProtector
 import com.example.apktranslatorpro.core.text.ProtectedText
 import com.example.apktranslatorpro.core.text.TranslationProtectionConfig
+import com.example.apktranslatorpro.core.text.TranslationQualityTools
 import com.example.apktranslatorpro.core.translation.GeminiTranslationEngine
 import com.example.apktranslatorpro.core.translation.MlKitTranslationEngine
 import com.example.apktranslatorpro.core.translation.OnlineTranslationEngine
+import com.example.apktranslatorpro.core.translation.TranslationApiException
 import com.example.apktranslatorpro.data.local.JobHistoryDao
 import com.example.apktranslatorpro.data.local.JobHistoryEntity
 import com.example.apktranslatorpro.data.local.TranslationCacheDao
 import com.example.apktranslatorpro.data.local.TranslationCacheEntity
+import com.example.apktranslatorpro.data.local.TranslationHistoryDao
+import com.example.apktranslatorpro.data.local.TranslationHistoryEntity
 import com.example.apktranslatorpro.domain.model.ApkMetadata
 import com.example.apktranslatorpro.domain.model.LanguageOption
 import com.example.apktranslatorpro.domain.model.LanguageResourceScopeConfig
 import com.example.apktranslatorpro.domain.model.LogLevel
+import com.example.apktranslatorpro.domain.model.MultiProviderApiConfig
 import com.example.apktranslatorpro.domain.model.OnlineApiConfig
 import com.example.apktranslatorpro.domain.model.OutputApkResult
 import com.example.apktranslatorpro.domain.model.PipelineStage
@@ -58,13 +62,35 @@ class ApkTranslationRepository(
     private val onlineEngine: OnlineTranslationEngine,
     private val geminiEngine: GeminiTranslationEngine,
     private val cacheDao: TranslationCacheDao,
-    private val historyDao: JobHistoryDao
+    private val historyDao: JobHistoryDao,
+    private val translationHistoryDao: TranslationHistoryDao
 ) {
     val cacheCountFlow: Flow<Int> = cacheDao.observeCacheCount()
     val recentJobsFlow: Flow<List<JobHistoryEntity>> = historyDao.observeRecentJobs()
+    val translationHistoryFlow: Flow<List<TranslationHistoryEntity>> =
+        translationHistoryDao.observeTranslationHistory()
 
     suspend fun clearCache() = cacheDao.clearAll()
     suspend fun clearHistory() = historyDao.clearHistory()
+    suspend fun clearTranslationHistory() = translationHistoryDao.clearTranslationHistory()
+
+    suspend fun recordTranslationHistory(
+        originalApkName: String,
+        targetLanguage: String,
+        isSuccess: Boolean,
+        packageName: String = "",
+        details: String = ""
+    ) {
+        translationHistoryDao.insertHistory(
+            TranslationHistoryEntity(
+                originalApkName = originalApkName,
+                targetLanguage = targetLanguage,
+                isSuccess = isSuccess,
+                packageName = packageName,
+                details = details
+            )
+        )
+    }
 
     suspend fun verifySafUriReadOnly(uri: Uri): SafApkVerificationResult =
         withContext(Dispatchers.IO) {
@@ -134,7 +160,9 @@ class ApkTranslationRepository(
             .map { it.originalText }
             .take(30)
             .toList()
-        val (detectedLang, confidence) = mlKitEngine.detectLanguage(sampleTexts)
+        val candidates = mlKitEngine.detectLanguageWithCandidates(sampleTexts)
+        val detectedLang = candidates.firstOrNull()?.language ?: LanguageOption.ENGLISH
+        val confidence = candidates.firstOrNull()?.confidence ?: 0.5f
         onLog(
             LogLevel.SUCCESS,
             PipelineStage.EXTRACTING_RESOURCES,
@@ -159,6 +187,7 @@ class ApkTranslationRepository(
             supportsRtl = analyzed.manifestInfo.supportsRtl,
             detectedSourceLanguage = detectedLang,
             detectedConfidence = confidence,
+            detectedCandidates = candidates,
             availableLocales = locales,
             totalStringCount = stringCount,
             totalArrayItemCount = arrayCount,
@@ -210,7 +239,9 @@ class ApkTranslationRepository(
                 .map { it.originalText }
                 .take(25)
                 .toList()
-            val (detectedLang, confidence) = mlKitEngine.detectLanguage(sampleTexts)
+            val candidates = mlKitEngine.detectLanguageWithCandidates(sampleTexts)
+            val detectedLang = candidates.firstOrNull()?.language ?: LanguageOption.ENGLISH
+            val confidence = candidates.firstOrNull()?.confidence ?: 0.5f
             ApkMetadata(
                 fileName = safCheck.displayName,
                 uriString = uri.toString(),
@@ -225,6 +256,7 @@ class ApkTranslationRepository(
                 supportsRtl = analyzed.manifestInfo.supportsRtl,
                 detectedSourceLanguage = detectedLang,
                 detectedConfidence = confidence,
+                detectedCandidates = candidates,
                 availableLocales = locales,
                 totalStringCount = analyzed.extractedResources.count { it.kind == ResourceKind.STRING },
                 totalArrayItemCount = analyzed.extractedResources.count { it.kind == ResourceKind.STRING_ARRAY },
@@ -250,6 +282,9 @@ class ApkTranslationRepository(
         scopeConfig: LanguageResourceScopeConfig = LanguageResourceScopeConfig(),
         appName: String = "Android App",
         packageName: String = "com.example.app",
+        multiConfig: MultiProviderApiConfig? = null,
+        glossaryMap: Map<String, String> = emptyMap(),
+        pauseGate: (suspend () -> Unit)? = null,
         onProgress: (processed: Int, total: Int) -> Unit,
         onLog: (LogLevel, PipelineStage, String) -> Unit
     ): List<ResourceEntryItem> = withContext(Dispatchers.IO) {
@@ -259,7 +294,7 @@ class ApkTranslationRepository(
 
         val total = items.size.coerceAtLeast(1)
         val resultList = items.toMutableList()
-        val rulesSignature = buildProtectionSignature(protectionConfig)
+        val rulesSignature = buildProtectionSignature(protectionConfig, glossaryMap)
 
         onLog(
             LogLevel.INFO,
@@ -273,7 +308,7 @@ class ApkTranslationRepository(
         onLog(
             LogLevel.INFO,
             PipelineStage.TRANSLATING,
-            "Koruma kuralları: Placeholder=${yesNoTr(protectionConfig.preservePlaceholders)}, Etiket=${yesNoTr(protectionConfig.preserveMarkupTags)}, Hariç Terim=${if (protectionConfig.excludeTechnicalTerms) protectionConfig.excludedTerms.size else 0}"
+            "Koruma kuralları: Placeholder=${yesNoTr(protectionConfig.preservePlaceholders)}, Etiket=${yesNoTr(protectionConfig.preserveMarkupTags)}, Hariç Terim=${if (protectionConfig.excludeTechnicalTerms) protectionConfig.excludedTerms.size else 0}, Özel Kelime=${glossaryMap.size}"
         )
 
         var cacheHits = 0
@@ -292,6 +327,7 @@ class ApkTranslationRepository(
 
             for (index in resultList.indices) {
                 currentCoroutineContext().ensureActive()
+                pauseGate?.invoke()
                 val item = resultList[index]
                 if (item.isLocked || (item.origin == TranslationOrigin.MANUAL_EDIT && item.translatedText.isNotBlank())) {
                     onProgress(index + 1, total)
@@ -329,6 +365,7 @@ class ApkTranslationRepository(
             var offset = 0
             while (offset < pendingIndices.size) {
                 currentCoroutineContext().ensureActive()
+                pauseGate?.invoke()
                 val end = (offset + batchSize).coerceAtMost(pendingIndices.size)
                 val batchMasked = pendingProtected.subList(offset, end).map { it.maskedText }
                 val batchTranslated = geminiEngine.translateBatch(
@@ -344,25 +381,29 @@ class ApkTranslationRepository(
                     val item = resultList[itemIdx]
                     val protected = pendingProtected[globalPos]
                     val restored = PlaceholderProtector.restore(batchTranslated[localIdx], protected.tokens)
-                    val finalSafeText = if (!protectionConfig.preservePlaceholders && !protectionConfig.preserveMarkupTags) {
+                    val safeText = if (!protectionConfig.preservePlaceholders && !protectionConfig.preserveMarkupTags) {
                         restored
                     } else if (PlaceholderProtector.verifyPlaceholdersPreserved(item.originalText, restored, protectionConfig)) {
                         restored
                     } else {
                         PlaceholderProtector.repairMissingPlaceholders(item.originalText, restored, protectionConfig)
                     }
+                    val finalText = if (glossaryMap.isNotEmpty()) {
+                        TranslationQualityTools.applyCustomGlossary(safeText, glossaryMap)
+                    } else safeText
+
                     cacheDao.upsert(
                         TranslationCacheEntity(
                             cacheKey = pendingCacheKeys[globalPos],
                             sourceLang = sourceLanguage.code,
                             targetLang = targetLanguage.code,
                             sourceText = item.originalText,
-                            translatedText = finalSafeText,
+                            translatedText = finalText,
                             engineTag = TranslationOrigin.GEMINI_AI.name
                         )
                     )
                     resultList[itemIdx] = item.copy(
-                        translatedText = finalSafeText,
+                        translatedText = finalText,
                         origin = TranslationOrigin.GEMINI_AI
                     )
                     geminiCount++
@@ -387,10 +428,12 @@ class ApkTranslationRepository(
         } else null
 
         var autoSwitchedToOffline = false
+        val loggedFailovers = mutableSetOf<String>()
 
         try {
             for (index in resultList.indices) {
                 currentCoroutineContext().ensureActive()
+                pauseGate?.invoke()
                 val item = resultList[index]
 
                 if (item.isLocked || (item.origin == TranslationOrigin.MANUAL_EDIT && item.translatedText.isNotBlank())) {
@@ -426,25 +469,57 @@ class ApkTranslationRepository(
                 var translatedRaw: String? = null
                 var origin = TranslationOrigin.PENDING
 
+                val hasMultiOnline = multiConfig != null && multiConfig.orderedFailoverCandidates().isNotEmpty()
+                val hasSingleOnline = onlineConfig.endpointUrl.isNotBlank()
                 val shouldTryOnline = when (mode) {
                     TranslationMode.ONLINE_ONLY -> true
                     TranslationMode.OFFLINE_ONLY, TranslationMode.GEMINI_AI -> false
-                    TranslationMode.AUTO -> !autoSwitchedToOffline && onlineEngine.isNetworkConnected() && onlineConfig.endpointUrl.isNotBlank()
+                    TranslationMode.AUTO -> !autoSwitchedToOffline && onlineEngine.isNetworkConnected() && (hasMultiOnline || hasSingleOnline)
                 }
 
                 if (shouldTryOnline) {
                     try {
-                        translatedRaw = onlineEngine.translateText(
-                            text = protected.maskedText,
-                            sourceLang = sourceLanguage,
-                            targetLang = targetLanguage,
-                            config = onlineConfig
-                        )
+                        translatedRaw = if (hasMultiOnline && multiConfig != null) {
+                            val (txt, usedPreset) = onlineEngine.translateWithFailover(
+                                text = protected.maskedText,
+                                sourceLang = sourceLanguage,
+                                targetLang = targetLanguage,
+                                multiConfig = multiConfig,
+                                onFailover = { from, to, reason ->
+                                    val pairKey = "${from.name}->${to.name}"
+                                    if (loggedFailovers.add(pairKey)) {
+                                        onLog(
+                                            LogLevel.WARN,
+                                            PipelineStage.TRANSLATING,
+                                            "Akıllı geçiş: ${from.displayName} → ${to.displayName} ($reason)"
+                                        )
+                                    }
+                                }
+                            )
+                            if (usedPreset != multiConfig.primaryPreset) {
+                                val pairKey = "${multiConfig.primaryPreset.name}->${usedPreset.name}"
+                                if (loggedFailovers.add(pairKey)) {
+                                    onLog(
+                                        LogLevel.INFO,
+                                        PipelineStage.TRANSLATING,
+                                        "Aktif yedek sağlayıcı devrede: ${usedPreset.displayName}"
+                                    )
+                                }
+                            }
+                            txt
+                        } else {
+                            onlineEngine.translateText(
+                                text = protected.maskedText,
+                                sourceLang = sourceLanguage,
+                                targetLang = targetLanguage,
+                                config = onlineConfig
+                            )
+                        }
                         origin = TranslationOrigin.ONLINE_API
                         onlineCount++
                     } catch (ex: Exception) {
                         if (mode == TranslationMode.ONLINE_ONLY) {
-                            throw ex
+                            throw (ex as? TranslationApiException ?: ex)
                         }
                         if (!autoSwitchedToOffline) {
                             autoSwitchedToOffline = true
@@ -460,7 +535,7 @@ class ApkTranslationRepository(
                     onLog(
                         LogLevel.INFO,
                         PipelineStage.TRANSLATING,
-                        "İnternet bağlantısı veya API ayarı yok; ML Kit çevrimdışı çeviri kullanılıyor."
+                        "İnternet bağlantısı veya aktif API ayarı yok; ML Kit çevrimdışı çeviri kullanılıyor."
                     )
                 }
 
@@ -477,13 +552,16 @@ class ApkTranslationRepository(
                 }
 
                 val restored = PlaceholderProtector.restore(translatedRaw, protected.tokens)
-                val finalSafeText = if (!protectionConfig.preservePlaceholders && !protectionConfig.preserveMarkupTags) {
+                val safeText = if (!protectionConfig.preservePlaceholders && !protectionConfig.preserveMarkupTags) {
                     restored
                 } else if (PlaceholderProtector.verifyPlaceholdersPreserved(item.originalText, restored, protectionConfig)) {
                     restored
                 } else {
                     PlaceholderProtector.repairMissingPlaceholders(item.originalText, restored, protectionConfig)
                 }
+                val finalSafeText = if (glossaryMap.isNotEmpty()) {
+                    TranslationQualityTools.applyCustomGlossary(safeText, glossaryMap)
+                } else safeText
 
                 cacheDao.upsert(
                     TranslationCacheEntity(
@@ -521,6 +599,7 @@ class ApkTranslationRepository(
         targetLanguage: LanguageOption,
         outputTreeUriString: String?,
         scopeConfig: LanguageResourceScopeConfig = LanguageResourceScopeConfig(),
+        stagedReplacements: Map<String, File> = emptyMap(),
         onStage: (PipelineStage) -> Unit,
         onLog: (LogLevel, PipelineStage, String) -> Unit
     ): OutputApkResult = withContext(Dispatchers.IO) {
@@ -528,7 +607,7 @@ class ApkTranslationRepository(
         onLog(
             LogLevel.INFO,
             PipelineStage.REBUILDING_RESOURCES,
-            "Sadece seçilen dil kapsamı güncelleniyor: ${scopeConfig.describeScopes()} (diğer APK dosyaları korunuyor)..."
+            "Sadece seçilen dil kapsamı güncelleniyor: ${scopeConfig.describeScopes()} (ek dosya yama=${stagedReplacements.size})..."
         )
 
         val freshAnalyzed = packager.analyzeApk(session.workingInputApk)
@@ -565,7 +644,8 @@ class ApkTranslationRepository(
         packager.repackageApkWithUpdatedArsc(
             sourceApk = session.workingInputApk,
             unsignedOutputApk = unsignedApk,
-            updatedArscBytes = rebuiltArscBytes
+            updatedArscBytes = rebuiltArscBytes,
+            stagedReplacements = stagedReplacements
         )
         onLog(LogLevel.SUCCESS, PipelineStage.PACKAGING_APK, "APK 4-byte hizalı olarak paketlendi.")
 
@@ -654,6 +734,16 @@ class ApkTranslationRepository(
             )
         )
 
+        translationHistoryDao.insertHistory(
+            TranslationHistoryEntity(
+                originalApkName = session.metadata.fileName,
+                targetLanguage = "${sourceLanguage.code.uppercase()} → ${targetLanguage.code.uppercase()}",
+                isSuccess = true,
+                packageName = session.metadata.packageName,
+                details = "${translatedCount + cachedCount} metin çevrildi • v1/v2/v3 imzalandı"
+            )
+        )
+
         unsignedApk.delete()
 
         val warnings = mutableListOf<String>().apply {
@@ -696,8 +786,14 @@ class ApkTranslationRepository(
         }
     }
 
-    private fun buildProtectionSignature(config: TranslationProtectionConfig): String {
-        val raw = "${config.preservePlaceholders}|${config.preserveMarkupTags}|${config.excludeTechnicalTerms}|${config.excludedTerms.joinToString(",")}"
+    private fun buildProtectionSignature(
+        config: TranslationProtectionConfig,
+        glossaryMap: Map<String, String>
+    ): String {
+        val glossaryStr = glossaryMap.entries
+            .sortedBy { it.key }
+            .joinToString(";") { "${it.key}=${it.value}" }
+        val raw = "${config.preservePlaceholders}|${config.preserveMarkupTags}|${config.excludeTechnicalTerms}|${config.excludedTerms.joinToString(",")}|$glossaryStr"
         return SecurityGuards.computeSha256(raw.toByteArray(Charsets.UTF_8)).take(12)
     }
 

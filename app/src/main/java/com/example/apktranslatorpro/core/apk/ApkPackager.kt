@@ -148,15 +148,21 @@ class ApkPackager {
         sourceApk: File,
         unsignedOutputApk: File,
         updatedArscBytes: ByteArray,
+        stagedReplacements: Map<String, File> = emptyMap(),
         onProgress: (Int) -> Unit = {}
     ) {
         unsignedOutputApk.parentFile?.mkdirs()
         if (unsignedOutputApk.exists()) unsignedOutputApk.delete()
 
+        val normalizedReplacements = stagedReplacements
+            .mapKeys { (k, _) -> SecurityGuards.validateZipEntryPath(k) }
+            .filterValues { it.exists() && it.isFile }
+        val handledReplacements = mutableSetOf<String>()
+
         try {
             ZipFile(sourceApk).use { zip ->
                 val allEntries = zip.entries().toList()
-                val totalEntries = allEntries.size.coerceAtLeast(1)
+                val totalEntries = (allEntries.size + normalizedReplacements.size).coerceAtLeast(1)
 
                 FileOutputStream(unsignedOutputApk).use { fos ->
                 val countingOut = CountingOutputStream(fos)
@@ -173,6 +179,7 @@ class ApkPackager {
                                 continue
                             }
 
+                            val replacementFile = normalizedReplacements[name]
                             if (name == "resources.arsc") {
                                 zos.flush()
                                 bos.flush()
@@ -183,6 +190,29 @@ class ApkPackager {
                                     alignment = 4,
                                     exactCurrentOffset = countingOut.bytesWritten
                                 )
+                            } else if (replacementFile != null && !entry.isDirectory) {
+                                handledReplacements.add(name)
+                                val repBytes = replacementFile.readBytes()
+                                runningTotalUncompressed += repBytes.size.toLong()
+                                if (entry.method == ZipEntry.STORED) {
+                                    zos.flush()
+                                    bos.flush()
+                                    writeAlignedStoredEntry(
+                                        zos = zos,
+                                        name = name,
+                                        data = repBytes,
+                                        alignment = 4,
+                                        exactCurrentOffset = countingOut.bytesWritten
+                                    )
+                                } else {
+                                    val newEntry = ZipEntry(name).apply {
+                                        method = ZipEntry.DEFLATED
+                                        time = System.currentTimeMillis()
+                                    }
+                                    zos.putNextEntry(newEntry)
+                                    zos.write(repBytes)
+                                    zos.closeEntry()
+                                }
                             } else if (entry.isDirectory) {
                                 val dirEntry = ZipEntry(name).apply {
                                     time = entry.time
@@ -245,6 +275,19 @@ class ApkPackager {
                             if (processed % 25 == 0 || processed == totalEntries) {
                                 onProgress(((processed * 100) / totalEntries).coerceIn(0, 100))
                             }
+                        }
+
+                        // Write any newly staged entries that were not already present in the source APK
+                        for ((extraName, extraFile) in normalizedReplacements) {
+                            if (extraName in handledReplacements || extraName == "resources.arsc") continue
+                            val repBytes = extraFile.readBytes()
+                            val newEntry = ZipEntry(extraName).apply {
+                                method = ZipEntry.DEFLATED
+                                time = System.currentTimeMillis()
+                            }
+                            zos.putNextEntry(newEntry)
+                            zos.write(repBytes)
+                            zos.closeEntry()
                         }
                     }
                 }

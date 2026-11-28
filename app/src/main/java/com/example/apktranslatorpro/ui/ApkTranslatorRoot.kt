@@ -59,9 +59,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.documentfile.provider.DocumentFile
@@ -166,6 +168,7 @@ fun ApkTranslatorRoot(
     val onBackPressedDispatcherOwner = LocalOnBackPressedDispatcherOwner.current
     val providedValues = buildList<ProvidedValue<*>> {
         add(LocalContext provides localizedContext)
+        add(LocalLayoutDirection provides if (settings.appUiLanguage.isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr)
         if (activityResultRegistryOwner != null) {
             add(LocalActivityResultRegistryOwner provides activityResultRegistryOwner)
         }
@@ -258,6 +261,10 @@ fun AuthenticatedAppShell(
     val recentApks by viewModel.recentApksState.collectAsStateWithLifecycle()
     val savedProjects by viewModel.savedProjectsState.collectAsStateWithLifecycle()
     val userGlossary by viewModel.userGlossaryState.collectAsStateWithLifecycle()
+    val translationHistory by viewModel.translationHistoryState.collectAsStateWithLifecycle()
+    val providerStatuses by viewModel.providerStatusesState.collectAsStateWithLifecycle()
+    val infinityModules by viewModel.infinityModulesState.collectAsStateWithLifecycle()
+    val deviceTelemetry by viewModel.deviceTelemetryState.collectAsStateWithLifecycle()
 
     val cloudProjectsState = cloudViewModel?.cloudProjectsState?.collectAsStateWithLifecycle()?.value
         ?: com.example.apktranslatorpro.ui.viewmodel.CloudProjectsUiState.Success(emptyList())
@@ -483,88 +490,25 @@ fun AuthenticatedAppShell(
                                     overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
-                                    text = stringResource(R.string.studio_subtitle),
+                                    text = "Infinity Ultra Max • CEZALI 1GENÇ [S-G] ꪜ",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        },
-                        actions = {
-                            val activeApk = uiState.apkMetadata
-                            if (activeApk != null) {
-                                com.example.apktranslatorpro.ui.components.UltraStatusPill(
-                                    text = activeApk.appLabel.take(14),
-                                    color = MaterialTheme.colorScheme.primary,
-                                    showDot = true,
-                                    modifier = Modifier.padding(end = 8.dp)
-                                )
-                            } else if (isGuestMode) {
-                                com.example.apktranslatorpro.ui.components.UltraStatusPill(
-                                    text = stringResource(R.string.status_guest_trial),
-                                    color = com.example.ui.theme.StatusWarning,
-                                    showDot = true,
-                                    modifier = Modifier.padding(end = 8.dp)
+                                    color = MaterialTheme.colorScheme.primary
                                 )
                             }
                         },
                         colors = TopAppBarDefaults.topAppBarColors(
-                            containerColor = MaterialTheme.colorScheme.surface
+                            containerColor = MaterialTheme.colorScheme.background
                         )
                     )
-                    androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     GlobalBuildProgressBar(buildState = buildState)
                 }
             },
             bottomBar = {
                 if (!useRail) {
-                    Column {
-                        androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        NavigationBar(
-                            containerColor = MaterialTheme.colorScheme.surface,
-                            tonalElevation = 0.dp
-                        ) {
-                            destinations.forEach { dest ->
-                                val selected = currentDest?.hasRoute(dest.route::class) == true
-                                NavigationBarItem(
-                                    selected = selected,
-                                    onClick = { navigateTo(dest.route) },
-                                    icon = {
-                                        Icon(
-                                            imageVector = if (selected) dest.selectedIcon else dest.unselectedIcon,
-                                            contentDescription = dest.label
-                                        )
-                                    },
-                                    label = {
-                                        Text(
-                                            text = dest.label,
-                                            maxLines = 1,
-                                            softWrap = false,
-                                            overflow = TextOverflow.Ellipsis,
-                                            style = MaterialTheme.typography.labelSmall
-                                        )
-                                    },
-                                    modifier = Modifier.testTag(dest.testTag)
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        ) { innerPadding ->
-            Row(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding)
-            ) {
-                if (useRail) {
-                    NavigationRail(
-                        containerColor = MaterialTheme.colorScheme.surface
-                    ) {
+                    NavigationBar {
                         destinations.forEach { dest ->
                             val selected = currentDest?.hasRoute(dest.route::class) == true
-                            NavigationRailItem(
+                            NavigationBarItem(
                                 selected = selected,
                                 onClick = { navigateTo(dest.route) },
                                 icon = {
@@ -577,9 +521,37 @@ fun AuthenticatedAppShell(
                                     Text(
                                         text = dest.label,
                                         maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis,
+                                        style = MaterialTheme.typography.labelSmall
                                     )
                                 },
+                                modifier = Modifier.testTag(dest.testTag)
+                            )
+                        }
+                    }
+                }
+            }
+        ) { innerPadding ->
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+            ) {
+                if (useRail) {
+                    NavigationRail {
+                        destinations.forEach { dest ->
+                            val selected = currentDest?.hasRoute(dest.route::class) == true
+                            NavigationRailItem(
+                                selected = selected,
+                                onClick = { navigateTo(dest.route) },
+                                icon = {
+                                    Icon(
+                                        imageVector = if (selected) dest.selectedIcon else dest.unselectedIcon,
+                                        contentDescription = dest.label
+                                    )
+                                },
+                                label = { Text(dest.label) },
                                 modifier = Modifier.testTag(dest.testTag)
                             )
                         }
@@ -602,6 +574,12 @@ fun AuthenticatedAppShell(
                             onRunBatchApksClick = {
                                 viewModel.runBatchApks(isAuthenticatedUser = !isGuestMode)
                             },
+                            onRemoveBatchApkUri = viewModel::removeBatchApkUri,
+                            onClearBatchApkUris = viewModel::clearBatchApkUris,
+                            onToggleBatchTargetLanguage = viewModel::toggleBatchTargetLanguage,
+                            onRunMultiLanguageBatchClick = {
+                                viewModel.runMultiLanguageBatchForApk(isAuthenticatedUser = !isGuestMode)
+                            },
                             onVerifySafExistenceClick = {
                                 filePickerViewModel.recalculateChecksum()
                                 viewModel.verifySelectedSafFileIntegrity()
@@ -617,6 +595,8 @@ fun AuthenticatedAppShell(
                                 viewModel.requestStartPipeline(isAuthenticatedUser = !isGuestMode)
                             },
                             onStartBackgroundWorkClick = viewModel::enqueueBackgroundWorkManagerBuild,
+                            onPausePipelineClick = viewModel::pausePipeline,
+                            onResumePipelineClick = viewModel::resumePipeline,
                             onCancelPipelineClick = viewModel::cancelActivePipeline,
                             onConfirmOnlineConsent = {
                                 viewModel.confirmOnlineConsentAndStart(isAuthenticatedUser = !isGuestMode)
@@ -697,6 +677,7 @@ fun AuthenticatedAppShell(
                             onLoadProjectClick = viewModel::loadSavedProject,
                             onDuplicateProjectClick = viewModel::duplicateSavedProject,
                             onDeleteProjectClick = viewModel::deleteSavedProject,
+                            onToggleFavoriteProject = viewModel::toggleFavoriteProject,
                             onAddGlossaryTerm = viewModel::addGlossaryTerm,
                             onDeleteGlossaryTerm = viewModel::deleteGlossaryTerm,
                             onStartWorkManagerClick = viewModel::enqueueBackgroundWorkManagerBuild,
@@ -724,7 +705,26 @@ fun AuthenticatedAppShell(
                             onStartTerminalSession = linuxEnvViewModel::startDiagnosticShellSession,
                             onStopTerminalSession = linuxEnvViewModel::stopSession,
                             onClearFinishedSessions = linuxEnvViewModel::clearFinishedSessions,
-                            onRequestSafOutputFolder = { pickOutputFolderLauncher.launch(null) }
+                            onRequestSafOutputFolder = { pickOutputFolderLauncher.launch(null) },
+                            performanceProfile = settings.performanceProfile,
+                            infinityModules = infinityModules,
+                            deviceTelemetry = deviceTelemetry,
+                            onRefreshInfinityTelemetry = viewModel::refreshInfinityTelemetry,
+                            onToggleInfinityModule = viewModel::toggleInfinityModule,
+                            onTrimInfinityCaches = viewModel::trimInfinityCaches,
+                            onScanApkImages = viewModel::scanApkImages,
+                            loadImagePreviewBitmap = viewModel::loadImagePreviewBitmap,
+                            loadFullImageForEdit = viewModel::loadFullImageForEdit,
+                            onToggleFavoriteImage = viewModel::toggleFavoriteImage,
+                            onApplyImageTransform = viewModel::applyImageTransformAndStage,
+                            onRestoreOriginalImage = viewModel::restoreOriginalImageAsset,
+                            onExportImageToUri = viewModel::exportImageAssetToUri,
+                            onRunOcrOnImage = viewModel::runOcrOnImage,
+                            onUpdateOcrRegion = viewModel::updateOcrRegionTranslation,
+                            onRenderAndStageOcrOverlay = viewModel::renderAndStageOcrOverlay,
+                            onStageGenericFileReplacement = viewModel::stageGenericFileReplacement,
+                            onRequestAiCodeSuggestion = viewModel::requestAiCodeSuggestion,
+                            onClearAiCodeSuggestion = viewModel::clearAiCodeSuggestion
                         )
                     }
 
@@ -760,7 +760,10 @@ fun AuthenticatedAppShell(
                             onUpdateConfig = viewModel::saveProtectionConfig,
                             onAddExcludedTerm = viewModel::addExcludedTerm,
                             onRemoveExcludedTerm = viewModel::removeExcludedTerm,
-                            onResetDefaultTerms = viewModel::resetExcludedTermsToDefault
+                            onResetDefaultTerms = viewModel::resetExcludedTermsToDefault,
+                            glossary = userGlossary,
+                            onAddGlossaryTerm = viewModel::addGlossaryTerm,
+                            onDeleteGlossaryTerm = viewModel::deleteGlossaryTerm
                         )
                     }
 
@@ -817,6 +820,8 @@ fun AuthenticatedAppShell(
                             isGuestMode = isGuestMode,
                             userDisplayName = userDisplayName,
                             userEmail = userEmail,
+                            providerStatuses = providerStatuses,
+                            translationHistory = translationHistory,
                             onSignOutClick = {
                                 if (isGuestMode) {
                                     viewModel.exitGuestTrial()
@@ -831,8 +836,12 @@ fun AuthenticatedAppShell(
                             },
                             onSelectAppUiLanguage = viewModel::setAppUiLanguage,
                             onSelectTheme = viewModel::setThemeMode,
-                            onSaveOnlineApiConfig = viewModel::saveOnlineApiConfig,
-                            onTestOnlineApiConnection = viewModel::testOnlineApiConnection,
+                            onSelectPerformanceProfile = viewModel::setPerformanceProfile,
+                            onToggleNeonEffects = viewModel::setEnableNeonEffects,
+                            onSaveMultiProviderConfig = viewModel::saveMultiProviderConfig,
+                            onTestProviderConnection = viewModel::testProviderConnection,
+                            onResetProviderQuota = viewModel::resetProviderQuotaStatus,
+                            onClearTranslationHistory = viewModel::clearTranslationHistory,
                             onRegenerateSignerKey = viewModel::regenerateSignerKey,
                             linuxEnvState = linuxEnvState,
                             onRunPermissionFixer = linuxEnvViewModel::runPermissionFixerNow,

@@ -4,6 +4,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddCircleOutline
 import androidx.compose.material.icons.filled.Android
 import androidx.compose.material.icons.filled.Archive
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.CloudSync
@@ -13,16 +14,19 @@ import androidx.compose.material.icons.automirrored.filled.CompareArrows
 import androidx.compose.material.icons.filled.DataObject
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Difference
+import androidx.compose.material.icons.filled.DocumentScanner
 import androidx.compose.material.icons.filled.DriveFileRenameOutline
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.FolderCopy
 import androidx.compose.material.icons.filled.FolderSpecial
 import androidx.compose.material.icons.filled.FolderZip
 import androidx.compose.material.icons.filled.Html
+import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Password
+import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -41,6 +45,11 @@ enum class ToolkitModule(
 ) {
     SIMPLE_EDIT("simple_edit", "Hızlı Düzenle", "App adı, metinler", ToolkitCategory.CODE_AND_APK, Icons.Filled.EditNote),
     FULL_EDIT("full_edit", "Tam Düzenleme", "ARSC & Önizleme", ToolkitCategory.CODE_AND_APK, Icons.Filled.DriveFileRenameOutline),
+    VISUAL_STUDIO("visual_studio", "Görsel Stüdyo", "Önizle, kırp, dönüştür", ToolkitCategory.CODE_AND_APK, Icons.Filled.Image),
+    OCR_STUDIO("ocr_studio", "Görsel OCR", "Metin tara & çevir", ToolkitCategory.CODE_AND_APK, Icons.Filled.DocumentScanner),
+    JSON_STUDIO("json_studio", "JSON Studio", "Doğrula, biçimle, diff", ToolkitCategory.CODE_AND_APK, Icons.Filled.DataObject),
+    AI_ASSISTANT("ai_assistant", "AI Kod Asistanı", "Gemini diff önerisi", ToolkitCategory.CODE_AND_APK, Icons.Filled.AutoAwesome),
+    INFINITY_DIAGNOSTICS("infinity_diagnostics", "Infinity Motoru", "RAM, modül & önbellek", ToolkitCategory.UTILITIES, Icons.Filled.Speed),
     APK_DECOMPILER("apk_decompiler", "APK Decompiler", "Apktool önbellek", ToolkitCategory.CODE_AND_APK, Icons.Filled.FolderCopy),
     APK_REBUILDER("apk_rebuilder", "APK Rebuilder", "Yeniden derle", ToolkitCategory.CODE_AND_APK, Icons.Filled.Build),
     XML_DIFF("xml_diff", "XML Karşılaştır", "Yan yana diff", ToolkitCategory.CODE_AND_APK, Icons.AutoMirrored.Filled.CompareArrows),

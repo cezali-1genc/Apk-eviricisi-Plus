@@ -122,6 +122,41 @@ data class ResourceEntryItem(
         get() = "${kind.name}:$id:$key:$subKey:$localeQualifier"
 }
 
+enum class PerformanceProfile(
+    val labelTr: String,
+    val descriptionTr: String,
+    val thumbnailMaxPx: Int,
+    val bitmapCacheKb: Int,
+    val enableRichGlow: Boolean
+) {
+    ECONOMY(
+        labelTr = "Ekonomi",
+        descriptionTr = "Düşük RAM ve pil tasarrufu: 160px küçük resimler, sade efektler.",
+        thumbnailMaxPx = 160,
+        bitmapCacheKb = 4 * 1024,
+        enableRichGlow = false
+    ),
+    BALANCED(
+        labelTr = "Dengeli",
+        descriptionTr = "Optimize mobil performans: 256px küçük resimler, dengeli neon arayüz.",
+        thumbnailMaxPx = 256,
+        bitmapCacheKb = 10 * 1024,
+        enableRichGlow = true
+    ),
+    ULTRA(
+        labelTr = "Ultra",
+        descriptionTr = "Yüksek netlik: 384px önizleme, güvenli bellek tavanı dahilinde maksimum hız.",
+        thumbnailMaxPx = 384,
+        bitmapCacheKb = 18 * 1024,
+        enableRichGlow = true
+    )
+}
+
+data class DetectedLanguageCandidate(
+    val language: LanguageOption,
+    val confidence: Float
+)
+
 data class ApkMetadata(
     val fileName: String,
     val uriString: String,
@@ -136,6 +171,7 @@ data class ApkMetadata(
     val supportsRtl: Boolean,
     val detectedSourceLanguage: LanguageOption,
     val detectedConfidence: Float,
+    val detectedCandidates: List<DetectedLanguageCandidate> = emptyList(),
     val availableLocales: List<String>,
     val totalStringCount: Int,
     val totalArrayItemCount: Int,

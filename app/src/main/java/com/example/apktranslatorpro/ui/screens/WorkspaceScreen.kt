@@ -1,10 +1,8 @@
 package com.example.apktranslatorpro.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,36 +25,49 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Android
 import androidx.compose.material.icons.filled.Build
-import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Cloud
-import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.CloudDone
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.InstallMobile
-import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SaveAs
+import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.VerifiedUser
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -72,16 +83,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.apktranslatorpro.data.local.AppUserSettings
+import com.example.apktranslatorpro.domain.model.ApkMetadata
 import com.example.apktranslatorpro.domain.model.LanguageOption
 import com.example.apktranslatorpro.domain.model.LanguageResourceScopeConfig
 import com.example.apktranslatorpro.domain.model.LogEntry
@@ -90,24 +100,13 @@ import com.example.apktranslatorpro.domain.model.OutputApkResult
 import com.example.apktranslatorpro.domain.model.PipelineStage
 import com.example.apktranslatorpro.domain.model.TranslationMode
 import com.example.apktranslatorpro.ui.components.ApkSafFilePickerComponent
-import com.example.apktranslatorpro.ui.components.StudioBannerTone
-import com.example.apktranslatorpro.ui.components.StudioCalloutBanner
-import com.example.apktranslatorpro.ui.components.StudioMetricTile
-import com.example.apktranslatorpro.ui.components.StudioPipelineStepper
-import com.example.apktranslatorpro.ui.components.StudioSearchableLanguageSheet
-import com.example.apktranslatorpro.ui.components.StudioSectionHeader
 import com.example.apktranslatorpro.ui.components.UltraGlassCard
-import com.example.apktranslatorpro.ui.components.UltraStatusPill
 import com.example.apktranslatorpro.ui.viewmodel.MainUiState
-import com.example.ui.theme.DarkPrimary
-import com.example.ui.theme.DarkSecondary
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.StatusError
 import com.example.ui.theme.StatusInfo
 import com.example.ui.theme.StatusSuccess
 import com.example.ui.theme.StatusWarning
-import com.example.ui.theme.studioCodeBackground
-import com.example.ui.theme.studioCodeBorderColor
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -117,6 +116,10 @@ fun WorkspaceScreen(
     onPickApkClick: () -> Unit,
     onPickBatchApksClick: () -> Unit = {},
     onRunBatchApksClick: () -> Unit = {},
+    onRemoveBatchApkUri: (String) -> Unit = {},
+    onClearBatchApkUris: () -> Unit = {},
+    onToggleBatchTargetLanguage: (LanguageOption) -> Unit = {},
+    onRunMultiLanguageBatchClick: () -> Unit = {},
     onVerifySafExistenceClick: () -> Unit = {},
     onPickOutputFolderClick: () -> Unit,
     onSelectSourceLanguage: (LanguageOption) -> Unit,
@@ -125,6 +128,8 @@ fun WorkspaceScreen(
     onUpdateResourceScopeConfig: (LanguageResourceScopeConfig) -> Unit = {},
     onStartPipelineClick: () -> Unit,
     onStartBackgroundWorkClick: () -> Unit = {},
+    onPausePipelineClick: () -> Unit = {},
+    onResumePipelineClick: () -> Unit = {},
     onCancelPipelineClick: () -> Unit,
     onConfirmOnlineConsent: () -> Unit,
     onDismissOnlineConsent: () -> Unit,
@@ -182,13 +187,34 @@ fun WorkspaceScreen(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .widthIn(max = 780.dp)
+                .widthIn(max = 760.dp)
                 .testTag("workspace_lazy_list"),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             item {
-                StudioHeroBanner(uiState = uiState, settings = settings)
+                StudioHeroBanner()
+            }
+
+            if (!uiState.failoverBannerMessage.isNullOrBlank()) {
+                item {
+                    Surface(
+                        color = StatusWarning.copy(alpha = 0.16f),
+                        shape = MaterialTheme.shapes.small,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("workspace_failover_banner")
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(Icons.Filled.Warning, contentDescription = null, tint = StatusWarning)
+                            Text(uiState.failoverBannerMessage, style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
             }
 
             item {
@@ -197,6 +223,9 @@ fun WorkspaceScreen(
                     onPickApkClick = onPickApkClick,
                     onPickBatchApksClick = onPickBatchApksClick,
                     onRunBatchApksClick = onRunBatchApksClick,
+                    onRemoveBatchApkUri = onRemoveBatchApkUri,
+                    onClearBatchApkUris = onClearBatchApkUris,
+                    onSelectSourceLanguage = onSelectSourceLanguage,
                     onVerifySafExistenceClick = onVerifySafExistenceClick,
                     onOpenPreviewTab = onOpenPreviewTab,
                     onOpenToolsTab = onOpenToolsTab
@@ -210,6 +239,8 @@ fun WorkspaceScreen(
                     onPickOutputFolderClick = onPickOutputFolderClick,
                     onSelectSourceLanguage = onSelectSourceLanguage,
                     onSelectTargetLanguage = onSelectTargetLanguage,
+                    onToggleBatchTargetLanguage = onToggleBatchTargetLanguage,
+                    onRunMultiLanguageBatchClick = onRunMultiLanguageBatchClick,
                     onSelectTranslationMode = onSelectTranslationMode,
                     onUpdateResourceScopeConfig = onUpdateResourceScopeConfig,
                     onOpenRulesTab = onOpenRulesTab
@@ -221,6 +252,8 @@ fun WorkspaceScreen(
                     uiState = uiState,
                     onStartClick = onStartPipelineClick,
                     onStartBackgroundWorkClick = onStartBackgroundWorkClick,
+                    onPauseClick = onPausePipelineClick,
+                    onResumeClick = onResumePipelineClick,
                     onCancelClick = onCancelPipelineClick
                 )
             }
@@ -247,96 +280,84 @@ fun WorkspaceScreen(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun StudioHeroBanner(
-    uiState: MainUiState,
-    settings: AppUserSettings
-) {
+private fun StudioHeroBanner() {
     Card(
         shape = MaterialTheme.shapes.large,
-        border = BorderStroke(
-            width = 1.dp,
-            brush = Brush.linearGradient(
-                listOf(DarkPrimary.copy(alpha = 0.5f), DarkSecondary.copy(alpha = 0.4f))
-            )
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 158.dp)
+                .height(148.dp)
         ) {
             Image(
                 painter = painterResource(id = R.drawable.img_studio_banner),
                 contentDescription = "Apk Çeviricisi Plus stüdyo başlık görseli",
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.matchParentSize()
+                modifier = Modifier.fillMaxSize()
             )
             Box(
                 modifier = Modifier
-                    .matchParentSize()
+                    .fillMaxSize()
                     .background(
                         Brush.verticalGradient(
                             colors = listOf(
-                                Color(0xBB070C17),
-                                Color(0xEC091020)
+                                Color(0xCC090D16),
+                                Color(0xE60B111E)
                             )
                         )
                     )
             )
             Column(
                 modifier = Modifier
-                    .fillMaxWidth()
+                    .fillMaxSize()
                     .padding(18.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    UltraStatusPill(
-                        text = "CEZALI 1GENÇ • SERHAT GÜNER",
-                        color = DarkPrimary,
-                        showDot = true
-                    )
-                    UltraStatusPill(
-                        text = "ARSC • GEMINI • v3",
-                        color = Color(0xFFD8B4FE)
-                    )
+                    Surface(
+                        color = Color(0x3322D3EE),
+                        shape = RoundedCornerShape(50.dp)
+                    ) {
+                        Text(
+                            text = "CEZALI 1GENÇ [S-G] ꪜ • SeRhAt GüNeR",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Color(0xFF67E8F9),
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        )
+                    }
+                    Surface(
+                        color = Color(0x33A855F7),
+                        shape = RoundedCornerShape(50.dp)
+                    ) {
+                        Text(
+                            text = "INFINITY ULTRA MAX",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Color(0xFFE9D5FF),
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        )
+                    }
                 }
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Column {
                     Text(
-                        text = "${stringResource(R.string.app_name)} Ultra",
-                        style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
-                        color = Color.White
+                        text = "APK Translator Pro – Infinity Ultra Max",
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                        color = Color.White,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = "APK araçları, Gemini AI & ML Kit çeviri, binary resources.arsc derleme ve v1/v2/v3 imzalama.",
+                        text = "FİKİR → KOD → PROJE → GELECEK • Çoklu API Failover, Görsel OCR, ARSC & v1/v2/v3 İmzalama",
                         style = MaterialTheme.typography.bodySmall,
                         color = Color(0xFFCBD5E1),
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
-                    )
-                }
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    UltraStatusPill(
-                        text = if (uiState.apkMetadata != null) uiState.apkMetadata.appLabel else "APK Bekleniyor",
-                        color = if (uiState.apkMetadata != null) StatusSuccess else Color(0xFF94A3B8)
-                    )
-                    UltraStatusPill(
-                        text = "Motor: ${settings.translationMode.labelTr}",
-                        color = StatusInfo
-                    )
-                    UltraStatusPill(
-                        text = "Hedef: ${uiState.targetLanguage.code.uppercase()}",
-                        color = Color(0xFFD8B4FE)
                     )
                 }
             }
@@ -351,6 +372,9 @@ private fun ApkSelectorCard(
     onPickApkClick: () -> Unit,
     onPickBatchApksClick: () -> Unit,
     onRunBatchApksClick: () -> Unit,
+    onRemoveBatchApkUri: (String) -> Unit,
+    onClearBatchApkUris: () -> Unit,
+    onSelectSourceLanguage: (LanguageOption) -> Unit,
     onVerifySafExistenceClick: () -> Unit,
     onOpenPreviewTab: () -> Unit,
     onOpenToolsTab: () -> Unit
@@ -365,13 +389,27 @@ private fun ApkSelectorCard(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            StudioSectionHeader(
-                icon = Icons.Filled.Android,
-                title = "1. Kaynak APK Seçimi (SAF)",
-                subtitle = "Salt okunur SAF akışı ve SHA-256 doğrulama",
-                accentColor = MaterialTheme.colorScheme.primary,
-                trailing = if (metadata != null) {
-                    {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Android,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                    Text(
+                        text = "1. Kaynak APK Seçimi (SAF)",
+                        style = MaterialTheme.typography.titleLarge
+                    )
+                }
+                if (metadata != null) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         TextButton(
                             onClick = onOpenToolsTab,
                             modifier = Modifier.testTag("jump_to_tools_button")
@@ -385,8 +423,8 @@ private fun ApkSelectorCard(
                             Text("Metinler")
                         }
                     }
-                } else null
-            )
+                }
+            }
 
             ApkSafFilePickerComponent(
                 selectedApkUri = uiState.selectedApkUri,
@@ -409,7 +447,6 @@ private fun ApkSelectorCard(
                     enabled = !uiState.isRunning && !isInspecting,
                     modifier = Modifier
                         .weight(1f)
-                        .height(48.dp)
                         .testTag("pick_batch_apks_button")
                 ) {
                     Icon(Icons.Filled.FolderOpen, contentDescription = null)
@@ -420,25 +457,75 @@ private fun ApkSelectorCard(
                     Button(
                         onClick = onRunBatchApksClick,
                         enabled = !uiState.isRunning,
-                        modifier = Modifier
-                            .height(48.dp)
-                            .testTag("run_batch_apks_button")
+                        modifier = Modifier.testTag("run_batch_apks_button")
                     ) {
                         Text("Toplu Çevir")
+                    }
+                    IconButton(onClick = onClearBatchApkUris, enabled = !uiState.isRunning) {
+                        Icon(Icons.Filled.Delete, contentDescription = "Kuyruğu temizle")
+                    }
+                }
+            }
+            if (uiState.batchApkUris.isNotEmpty()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    uiState.batchApkUris.forEachIndexed { idx, uriStr ->
+                        val shortName = uriStr.substringAfterLast('/').take(22).ifBlank { "APK #${idx + 1}" }
+                        FilterChip(
+                            selected = true,
+                            onClick = { if (!uiState.isRunning) onRemoveBatchApkUri(uriStr) },
+                            label = { Text("$shortName ✕") }
+                        )
                     }
                 }
             }
             if (uiState.batchStatusSummary.isNotBlank()) {
-                StudioCalloutBanner(text = uiState.batchStatusSummary, tone = StudioBannerTone.INFO)
+                Text(
+                    text = uiState.batchStatusSummary,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+            uiState.batchRunSummary?.let { summary ->
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    shape = MaterialTheme.shapes.small,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("batch_run_summary_card")
+                ) {
+                    Column(
+                        modifier = Modifier.padding(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            text = "${summary.modeLabel}: ${summary.successCount}/${summary.totalCount} Başarılı",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = StatusSuccess
+                        )
+                        if (summary.generatedFiles.isNotEmpty()) {
+                            Text(
+                                text = "Üretilen: ${summary.generatedFiles.joinToString(", ")}",
+                                style = MaterialTheme.typography.labelSmall
+                            )
+                        }
+                        if (summary.failedItems.isNotEmpty()) {
+                            Text(
+                                text = "Hatalar: ${summary.failedItems.joinToString(" • ")}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = StatusError
+                            )
+                        }
+                    }
+                }
             }
 
             if (isInspecting) {
-                LinearProgressIndicator(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(6.dp)
-                        .clip(RoundedCornerShape(3.dp))
-                )
+                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                 Text(
                     text = "APK bütünlüğü (SHA-256) ve binary resources.arsc çözümleniyor...",
                     style = MaterialTheme.typography.bodySmall,
@@ -448,103 +535,107 @@ private fun ApkSelectorCard(
 
             if (metadata != null) {
                 Surface(
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                    shape = MaterialTheme.shapes.medium,
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    shape = MaterialTheme.shapes.small,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
-                        modifier = Modifier.padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             if (uiState.appIconBitmap != null) {
                                 Image(
                                     bitmap = uiState.appIconBitmap,
                                     contentDescription = "${metadata.appLabel} uygulama simgesi",
                                     modifier = Modifier
-                                        .size(48.dp)
-                                        .clip(RoundedCornerShape(12.dp))
+                                        .size(44.dp)
+                                        .clip(RoundedCornerShape(10.dp))
                                 )
                             } else {
-                                Surface(
-                                    color = MaterialTheme.colorScheme.primaryContainer,
-                                    shape = RoundedCornerShape(12.dp),
-                                    modifier = Modifier.size(48.dp)
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Icon(
-                                            imageVector = Icons.Filled.Android,
-                                            contentDescription = "${metadata.appLabel} simgesi",
-                                            tint = MaterialTheme.colorScheme.primary,
-                                            modifier = Modifier.size(28.dp)
-                                        )
-                                    }
-                                }
+                                Icon(
+                                    imageVector = Icons.Filled.Android,
+                                    contentDescription = "${metadata.appLabel} simgesi",
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(36.dp)
+                                )
                             }
-                            Column(modifier = Modifier.weight(1f)) {
+                            Column {
                                 Text(
                                     text = "${metadata.appLabel} (${metadata.versionName})",
                                     style = MaterialTheme.typography.titleMedium
                                 )
                                 Text(
-                                    text = metadata.packageName,
+                                    text = "Paket: ${metadata.packageName}",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.primary
                                 )
-                                Text(
-                                    text = "${metadata.fileName} • ${formatBytes(metadata.fileSizeBytes)} • SDK ${metadata.minSdkVersion}–${metadata.targetSdkVersion}",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
                             }
                         }
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            StudioMetricTile(
-                                label = "Metin",
-                                value = "${metadata.totalStringCount}",
-                                accentColor = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.weight(1f)
-                            )
-                            StudioMetricTile(
-                                label = "Dizi",
-                                value = "${metadata.totalArrayItemCount}",
-                                accentColor = MaterialTheme.colorScheme.secondary,
-                                modifier = Modifier.weight(1f)
-                            )
-                            StudioMetricTile(
-                                label = "Çoğul",
-                                value = "${metadata.totalPluralItemCount}",
-                                accentColor = MaterialTheme.colorScheme.tertiary,
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-
+                        Text(
+                            text = "Dosya: ${metadata.fileName} • ${formatBytes(metadata.fileSizeBytes)} • SDK ${metadata.minSdkVersion}–${metadata.targetSdkVersion}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            text = "Girdi SHA-256: ${metadata.sha256.take(24)}...",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.secondary
+                        )
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            UltraStatusPill(
-                                text = "Algılanan: ${metadata.detectedSourceLanguage.displayNameTr} (%${(metadata.detectedConfidence * 100).toInt()})",
-                                color = StatusInfo
+                            AssistChip(
+                                onClick = {},
+                                label = { Text("${metadata.totalStringCount} string") }
                             )
-                            UltraStatusPill(
-                                text = "SHA-256: ${metadata.sha256.take(16)}…",
-                                color = MaterialTheme.colorScheme.secondary
+                            AssistChip(
+                                onClick = {},
+                                label = { Text("${metadata.totalArrayItemCount} dizi öğesi") }
+                            )
+                            AssistChip(
+                                onClick = {},
+                                label = { Text("${metadata.totalPluralItemCount} çoğul") }
+                            )
+                            AssistChip(
+                                onClick = { onSelectSourceLanguage(metadata.detectedSourceLanguage) },
+                                label = {
+                                    Text("Algılanan Dil: ${metadata.detectedSourceLanguage.displayNameTr} (%${(metadata.detectedConfidence * 100).toInt()})")
+                                }
                             )
                         }
-
+                        if (metadata.detectedCandidates.isNotEmpty()) {
+                            Text(
+                                text = "Kaynak Dil Adayları (dokunarak seçin):",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                metadata.detectedCandidates.forEach { cand ->
+                                    FilterChip(
+                                        selected = uiState.selectedSourceLanguage == cand.language,
+                                        onClick = { onSelectSourceLanguage(cand.language) },
+                                        label = {
+                                            Text("${cand.language.displayNameTr} (%${(cand.confidence * 100).toInt()})")
+                                        },
+                                        modifier = Modifier.testTag("detected_lang_chip_${cand.language.code}")
+                                    )
+                                }
+                            }
+                        }
                         if (metadata.availableLocales.isNotEmpty()) {
                             Text(
                                 text = "Mevcut Diller: ${metadata.availableLocales.take(10).joinToString(", ")}",
-                                style = MaterialTheme.typography.labelSmall,
+                                style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
@@ -552,10 +643,29 @@ private fun ApkSelectorCard(
                 }
 
                 for (warning in metadata.securityWarnings) {
-                    StudioCalloutBanner(
-                        text = warning,
-                        tone = StudioBannerTone.WARNING
-                    )
+                    Surface(
+                        color = MaterialTheme.colorScheme.tertiaryContainer,
+                        shape = MaterialTheme.shapes.small,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.Top
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Warning,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.tertiary,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Text(
+                                text = warning,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onTertiaryContainer
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -570,32 +680,14 @@ private fun LanguageAndEngineCard(
     onPickOutputFolderClick: () -> Unit,
     onSelectSourceLanguage: (LanguageOption) -> Unit,
     onSelectTargetLanguage: (LanguageOption) -> Unit,
+    onToggleBatchTargetLanguage: (LanguageOption) -> Unit,
+    onRunMultiLanguageBatchClick: () -> Unit,
     onSelectTranslationMode: (TranslationMode) -> Unit,
     onUpdateResourceScopeConfig: (LanguageResourceScopeConfig) -> Unit,
     onOpenRulesTab: () -> Unit
 ) {
-    var showSourceSheet by remember { mutableStateOf(false) }
-    var showTargetSheet by remember { mutableStateOf(false) }
-
-    if (showSourceSheet) {
-        StudioSearchableLanguageSheet(
-            title = "Kaynak Dil Seç (${LanguageOption.entries.size} Dil)",
-            selected = uiState.selectedSourceLanguage,
-            languages = LanguageOption.entries,
-            onSelect = onSelectSourceLanguage,
-            onDismiss = { showSourceSheet = false }
-        )
-    }
-
-    if (showTargetSheet) {
-        StudioSearchableLanguageSheet(
-            title = "Hedef Dil Seç (${LanguageOption.targetLanguages.size} Dil)",
-            selected = uiState.targetLanguage,
-            languages = LanguageOption.targetLanguages,
-            onSelect = onSelectTargetLanguage,
-            onDismiss = { showTargetSheet = false }
-        )
-    }
+    var srcExpanded by remember { mutableStateOf(false) }
+    var tgtExpanded by remember { mutableStateOf(false) }
 
     val quickTargets = remember {
         listOf(
@@ -621,67 +713,102 @@ private fun LanguageAndEngineCard(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            StudioSectionHeader(
-                icon = Icons.Filled.Translate,
-                title = "2. Dil ve Çeviri Motoru",
-                subtitle = "${LanguageOption.totalSupportedCount} dil desteği • ML Kit, Çevrimiçi API & Gemini AI",
-                accentColor = MaterialTheme.colorScheme.secondary
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Translate,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    text = "2. Dil ve Çeviri Motoru",
+                    style = MaterialTheme.typography.titleLarge
+                )
+            }
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                val srcLabel = if (uiState.selectedSourceLanguage == LanguageOption.AUTO && uiState.apkMetadata != null) {
-                    "Oto (${uiState.apkMetadata.detectedSourceLanguage.displayNameTr})"
-                } else {
-                    uiState.selectedSourceLanguage.displayNameTr
-                }
-
-                LanguagePickerTrigger(
-                    label = "Kaynak Dil",
-                    value = srcLabel,
-                    code = uiState.selectedSourceLanguage.code,
-                    onClick = { showSourceSheet = true },
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("source_language_dropdown")
-                )
-
-                IconButton(
-                    onClick = {
-                        val effectiveSource = if (uiState.selectedSourceLanguage == LanguageOption.AUTO) {
-                            uiState.apkMetadata?.detectedSourceLanguage ?: LanguageOption.ENGLISH
-                        } else {
-                            uiState.selectedSourceLanguage
-                        }
-                        val prevTarget = uiState.targetLanguage
-                        if (prevTarget != LanguageOption.AUTO && effectiveSource != LanguageOption.AUTO) {
-                            onSelectSourceLanguage(prevTarget)
-                            onSelectTargetLanguage(effectiveSource)
-                        }
-                    },
-                    modifier = Modifier
-                        .size(48.dp)
-                        .testTag("swap_languages_button")
+                ExposedDropdownMenuBox(
+                    expanded = srcExpanded,
+                    onExpandedChange = { srcExpanded = it },
+                    modifier = Modifier.weight(1f)
                 ) {
-                    Icon(
-                        imageVector = Icons.Filled.SwapHoriz,
-                        contentDescription = stringResource(R.string.swap_languages),
-                        tint = MaterialTheme.colorScheme.primary
+                    val srcLabel = if (uiState.selectedSourceLanguage == LanguageOption.AUTO && uiState.apkMetadata != null) {
+                        "Oto (${uiState.apkMetadata.detectedSourceLanguage.displayNameTr})"
+                    } else {
+                        uiState.selectedSourceLanguage.displayNameTr
+                    }
+                    OutlinedTextField(
+                        value = srcLabel,
+                        onValueChange = {},
+                        readOnly = true,
+                        label = { Text("Kaynak Dil") },
+                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = srcExpanded) },
+                        modifier = Modifier
+                            .menuAnchor(MenuAnchorType.PrimaryNotEditable)
+                            .fillMaxWidth()
+                            .testTag("source_language_dropdown")
                     )
+                    ExposedDropdownMenu(
+                        expanded = srcExpanded,
+                        onDismissRequest = { srcExpanded = false }
+                    ) {
+                        LanguageOption.entries.forEach { lang ->
+                            DropdownMenuItem(
+                                text = { Text("${lang.displayNameTr} (${lang.nativeName})") },
+                                onClick = {
+                                    onSelectSourceLanguage(lang)
+                                    srcExpanded = false
+                                }
+                            )
+                        }
+                    }
                 }
 
-                LanguagePickerTrigger(
-                    label = "Hedef Dil",
-                    value = uiState.targetLanguage.displayNameTr,
-                    code = uiState.targetLanguage.code,
-                    onClick = { showTargetSheet = true },
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("target_language_dropdown")
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                    contentDescription = "Hedef dile"
                 )
+
+                ExposedDropdownMenuBox(
+                    expanded = tgtExpanded,
+                    onExpandedChange = { tgtExpanded = it },
+                    modifier = Modifier.weight(1f)
+                ) {
+                    OutlinedTextField(
+                        value = uiState.targetLanguage.displayNameTr,
+                        onValueChange = {},
+                        readOnly = true,
+                        label = { Text("Hedef Dil") },
+                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = tgtExpanded) },
+                        modifier = Modifier
+                            .menuAnchor(MenuAnchorType.PrimaryNotEditable)
+                            .fillMaxWidth()
+                            .testTag("target_language_dropdown")
+                    )
+                    ExposedDropdownMenu(
+                        expanded = tgtExpanded,
+                        onDismissRequest = { tgtExpanded = false }
+                    ) {
+                        LanguageOption.targetLanguages.forEach { lang ->
+                            DropdownMenuItem(
+                                text = {
+                                    val rtlMark = if (lang.isRtl) " [RTL]" else ""
+                                    Text("${lang.displayNameTr}$rtlMark (${lang.nativeName})")
+                                },
+                                onClick = {
+                                    onSelectTargetLanguage(lang)
+                                    tgtExpanded = false
+                                }
+                            )
+                        }
+                    }
+                }
             }
 
             Row(
@@ -703,10 +830,60 @@ private fun LanguageAndEngineCard(
             }
 
             if (uiState.targetLanguage.isRtl) {
-                StudioCalloutBanner(
-                    text = "RTL (Sağdan Sola) dil seçildi: ${uiState.targetLanguage.displayNameTr}. Önizleme ve XML çıktısı RTL uyumlu korunacaktır.",
-                    tone = StudioBannerTone.INFO
-                )
+                Surface(
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    shape = MaterialTheme.shapes.small,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = "RTL (Sağdan Sola) dil seçildi: ${uiState.targetLanguage.displayNameTr}. Önizleme ve XML çıktısı RTL uyumlu korunacaktır.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        modifier = Modifier.padding(10.dp)
+                    )
+                }
+            }
+
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+                shape = MaterialTheme.shapes.small,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = "Tek APK → Çoklu Hedef Dil Toplu Çeviri (${uiState.batchTargetLanguages.size} seçili)",
+                        style = MaterialTheme.typography.labelMedium
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        quickTargets.forEach { lang ->
+                            FilterChip(
+                                selected = lang in uiState.batchTargetLanguages,
+                                onClick = { onToggleBatchTargetLanguage(lang) },
+                                label = { Text(lang.code.uppercase()) },
+                                modifier = Modifier.testTag("batch_target_chip_${lang.code}")
+                            )
+                        }
+                    }
+                    if (uiState.batchTargetLanguages.isNotEmpty()) {
+                        OutlinedButton(
+                            onClick = onRunMultiLanguageBatchClick,
+                            enabled = uiState.apkMetadata != null && !uiState.isRunning,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("run_multi_lang_batch_button")
+                        ) {
+                            Text("Seçili ${uiState.batchTargetLanguages.size} Dil İçin Ayrı APK Üret")
+                        }
+                    }
+                }
             }
 
             FlowRow(
@@ -732,8 +909,7 @@ private fun LanguageAndEngineCard(
 
             Surface(
                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                shape = MaterialTheme.shapes.medium,
+                shape = MaterialTheme.shapes.small,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 val scopeCfg = settings.resourceScopeConfig
@@ -808,7 +984,6 @@ private fun LanguageAndEngineCard(
                 onClick = onPickOutputFolderClick,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(48.dp)
                     .testTag("select_output_folder_button")
             ) {
                 Icon(Icons.Filled.FolderOpen, contentDescription = null)
@@ -835,54 +1010,12 @@ private fun LanguageAndEngineCard(
 }
 
 @Composable
-private fun LanguagePickerTrigger(
-    label: String,
-    value: String,
-    code: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-        shape = RoundedCornerShape(14.dp),
-        modifier = modifier
-            .heightIn(min = 60.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .clickable(onClick = onClick)
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "$label (${code.uppercase()})",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                Text(
-                    text = value,
-                    style = MaterialTheme.typography.titleSmall,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            Icon(
-                imageVector = Icons.Filled.KeyboardArrowDown,
-                contentDescription = label,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
-}
-
-@Composable
 private fun PipelineControlCard(
     uiState: MainUiState,
     onStartClick: () -> Unit,
     onStartBackgroundWorkClick: () -> Unit,
+    onPauseClick: () -> Unit,
+    onResumeClick: () -> Unit,
     onCancelClick: () -> Unit
 ) {
     UltraGlassCard(
@@ -893,25 +1026,50 @@ private fun PipelineControlCard(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            StudioSectionHeader(
-                icon = Icons.Filled.Build,
-                title = "3. Çeviri, Paketleme & İmzalama",
-                subtitle = "8 aşamalı binary ARSC + apksig v1/v2/v3 üretim hattı",
-                accentColor = MaterialTheme.colorScheme.tertiary,
-                trailing = if (uiState.isRunning || uiState.stage == PipelineStage.COMPLETED) {
-                    {
-                        UltraStatusPill(
-                            text = "%${(uiState.progress * 100).toInt()}",
-                            color = if (uiState.stage == PipelineStage.COMPLETED) StatusSuccess else MaterialTheme.colorScheme.primary,
-                            showDot = true
-                        )
-                    }
-                } else null
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Build,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                    Text(
+                        text = "3. Çeviri, Paketleme & İmzalama",
+                        style = MaterialTheme.typography.titleLarge
+                    )
+                }
+                if (uiState.isRunning) {
+                    Text(
+                        text = "%${(uiState.progress * 100).toInt()}",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
+
+            if (uiState.stagedAssetReplacements.isNotEmpty()) {
+                Surface(
+                    color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f),
+                    shape = MaterialTheme.shapes.small,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = "${uiState.stagedAssetReplacements.size} adet düzenlenmiş görsel / JSON dosyası APK paketlemesine dahil edilecek.",
+                        style = MaterialTheme.typography.labelSmall,
+                        modifier = Modifier.padding(8.dp)
+                    )
+                }
+            }
 
             AnimatedVisibility(visible = uiState.isRunning || uiState.stage != PipelineStage.IDLE) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    StudioPipelineStepper(stage = uiState.stage)
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     LinearProgressIndicator(
                         progress = { uiState.progress.coerceIn(0f, 1f) },
                         modifier = Modifier
@@ -930,14 +1088,14 @@ private fun PipelineControlCard(
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Button(
                     onClick = onStartClick,
                     enabled = uiState.apkMetadata != null && !uiState.isRunning && !uiState.isInspecting,
                     modifier = Modifier
                         .weight(1f)
-                        .height(52.dp)
+                        .height(50.dp)
                         .testTag("start_translation_button")
                 ) {
                     Icon(Icons.Filled.PlayArrow, contentDescription = null)
@@ -946,12 +1104,23 @@ private fun PipelineControlCard(
                 }
                 if (uiState.isRunning) {
                     OutlinedButton(
+                        onClick = if (uiState.isPaused) onResumeClick else onPauseClick,
+                        modifier = Modifier
+                            .height(50.dp)
+                            .testTag("pause_resume_pipeline_button")
+                    ) {
+                        Icon(
+                            imageVector = if (uiState.isPaused) Icons.Filled.PlayArrow else Icons.Filled.Pause,
+                            contentDescription = if (uiState.isPaused) "Devam ettir" else "Duraklat"
+                        )
+                    }
+                    OutlinedButton(
                         onClick = onCancelClick,
                         colors = ButtonDefaults.outlinedButtonColors(
                             contentColor = MaterialTheme.colorScheme.error
                         ),
                         modifier = Modifier
-                            .height(52.dp)
+                            .height(50.dp)
                             .testTag("cancel_pipeline_button")
                     ) {
                         Icon(Icons.Filled.Close, contentDescription = "İşlemi durdur")
@@ -963,7 +1132,6 @@ private fun PipelineControlCard(
                 enabled = uiState.apkMetadata != null && !uiState.isRunning,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(48.dp)
                     .testTag("workspace_workmanager_button")
             ) {
                 Text("Arka Planda Çalıştır (WorkManager: ${uiState.backgroundWorkStatus})")
@@ -989,7 +1157,6 @@ private fun PipelineControlCard(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun OutputVerificationCard(
     result: OutputApkResult,
@@ -997,95 +1164,73 @@ private fun OutputVerificationCard(
     onShareClick: () -> Unit,
     onSaveAsClick: () -> Unit
 ) {
-    UltraGlassCard(
-        accentColor = StatusSuccess,
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.35f)),
+        shape = MaterialTheme.shapes.medium,
         modifier = Modifier
             .fillMaxWidth()
             .testTag("output_result_card")
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            StudioSectionHeader(
-                icon = Icons.Filled.VerifiedUser,
-                title = "Çıktı APK Hazır ve Doğrulandı",
-                subtitle = "${result.fileName} (${formatBytes(result.fileSizeBytes)})",
-                accentColor = StatusSuccess,
-                trailing = {
-                    UltraStatusPill(
-                        text = if (result.originalIntegrityOk) "SHA OK" else "UYARI",
-                        color = if (result.originalIntegrityOk) StatusSuccess else StatusError,
-                        showDot = true
-                    )
-                }
-            )
-
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                StudioMetricTile(
-                    label = "Çevrilen",
-                    value = "${result.translatedCount}",
-                    accentColor = StatusSuccess,
-                    modifier = Modifier.weight(1f)
+                Icon(
+                    imageVector = Icons.Filled.VerifiedUser,
+                    contentDescription = null,
+                    tint = StatusSuccess
                 )
-                StudioMetricTile(
-                    label = "Önbellek",
-                    value = "${result.cachedCount}",
-                    accentColor = StatusInfo,
-                    modifier = Modifier.weight(1f)
-                )
-                StudioMetricTile(
-                    label = "Korunan",
-                    value = "${result.skippedCount}",
-                    accentColor = MaterialTheme.colorScheme.secondary,
-                    modifier = Modifier.weight(1f)
+                Text(
+                    text = "Çıktı APK Hazır ve Doğrulandı",
+                    style = MaterialTheme.typography.titleLarge
                 )
             }
 
+            Text(
+                text = "${result.fileName} (${formatBytes(result.fileSizeBytes)})",
+                style = MaterialTheme.typography.titleMedium
+            )
+            Text(
+                text = result.savedDisplayLocation,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
             Surface(
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                color = MaterialTheme.colorScheme.surface,
                 shape = MaterialTheme.shapes.small,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
-                    modifier = Modifier.padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                    modifier = Modifier.padding(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
-                        text = "Konum: ${result.savedDisplayLocation}",
-                        style = MaterialTheme.typography.bodySmall
+                        text = "Çıktı SHA-256: ${result.outputSha256.take(28)}...",
+                        style = MaterialTheme.typography.labelSmall
                     )
                     Text(
-                        text = "Çıktı SHA-256: ${result.outputSha256.take(28)}...",
-                        fontFamily = JetBrainsMonoFontFamily,
-                        style = MaterialTheme.typography.labelSmall
+                        text = "İmza Şemaları: v1=${yesNo(result.v1Verified)} • v2=${yesNo(result.v2Verified)} • v3=${yesNo(result.v3Verified)}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = StatusSuccess
                     )
                     Text(
                         text = "Sertifika SHA-256: ${result.signerCertSha256.take(24)}...",
-                        fontFamily = JetBrainsMonoFontFamily,
                         style = MaterialTheme.typography.labelSmall
                     )
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        UltraStatusPill(
-                            text = "v1 ${yesNo(result.v1Verified)}",
-                            color = if (result.v1Verified) StatusSuccess else StatusWarning
-                        )
-                        UltraStatusPill(
-                            text = "v2 ${yesNo(result.v2Verified)}",
-                            color = if (result.v2Verified) StatusSuccess else StatusWarning
-                        )
-                        UltraStatusPill(
-                            text = "v3 ${yesNo(result.v3Verified)}",
-                            color = if (result.v3Verified) StatusSuccess else StatusWarning
-                        )
-                    }
+                    Text(
+                        text = "Orijinal APK Bütünlüğü: ${if (result.originalIntegrityOk) "KORUNDU (SHA-256 eşleşti)" else "UYARI: Değişti"}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (result.originalIntegrityOk) StatusSuccess else StatusError
+                    )
+                    Text(
+                        text = "Çevrilen: ${result.translatedCount} • Önbellek: ${result.cachedCount} • Korunan: ${result.skippedCount}",
+                        style = MaterialTheme.typography.bodySmall
+                    )
                 }
             }
 
@@ -1136,79 +1281,39 @@ private fun OutputVerificationCard(
 
 @Composable
 private fun LogConsoleCard(logs: List<LogEntry>) {
-    var selectedLevel by remember { mutableStateOf<LogLevel?>(null) }
-    var copied by remember(logs.size) { mutableStateOf(false) }
-    val clipboard = LocalClipboardManager.current
-
-    val visibleLogs = remember(logs, selectedLevel) {
-        if (selectedLevel == null) logs else logs.filter { it.level == selectedLevel }
-    }
-
-    UltraGlassCard(
-        accentColor = MaterialTheme.colorScheme.primary,
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        shape = MaterialTheme.shapes.medium,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            StudioSectionHeader(
-                icon = Icons.Filled.Terminal,
-                title = "İşlem Günlüğü (${logs.size})",
-                subtitle = "Canlı pipeline teşhis ve imza çıktıları",
-                accentColor = MaterialTheme.colorScheme.primary,
-                trailing = if (logs.isNotEmpty()) {
-                    {
-                        IconButton(
-                            onClick = {
-                                val text = visibleLogs.joinToString("\n") {
-                                    "[${it.timestamp}] [${it.level.name}] ${it.message}"
-                                }
-                                clipboard.setText(AnnotatedString(text))
-                                copied = true
-                            },
-                            modifier = Modifier.size(48.dp)
-                        ) {
-                            Icon(
-                                imageVector = if (copied) Icons.Filled.Check else Icons.Filled.ContentCopy,
-                                contentDescription = stringResource(R.string.action_copy_code),
-                                tint = if (copied) StatusSuccess else MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                } else null
-            )
-
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                FilterChip(
-                    selected = selectedLevel == null,
-                    onClick = { selectedLevel = null },
-                    label = { Text("Tümü (${logs.size})") }
+                Icon(
+                    imageVector = Icons.Filled.Terminal,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary
                 )
-                LogLevel.entries.forEach { lvl ->
-                    val cnt = logs.count { it.level == lvl }
-                    FilterChip(
-                        selected = selectedLevel == lvl,
-                        onClick = { selectedLevel = if (selectedLevel == lvl) null else lvl },
-                        label = { Text("${lvl.name} ($cnt)") }
-                    )
-                }
+                Text(
+                    text = "İşlem Günlüğü (${logs.size})",
+                    style = MaterialTheme.typography.titleMedium
+                )
             }
+            HorizontalDivider()
 
             Surface(
-                color = studioCodeBackground(),
-                border = BorderStroke(1.dp, studioCodeBorderColor()),
+                color = Color(0xFF0A0F1A),
                 shape = MaterialTheme.shapes.small,
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 110.dp, max = 240.dp)
             ) {
-                if (visibleLogs.isEmpty()) {
+                if (logs.isEmpty()) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -1216,22 +1321,18 @@ private fun LogConsoleCard(logs: List<LogEntry>) {
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = if (logs.isEmpty()) {
-                                "Henüz işlem kaydı yok. Başlamak için bir APK seçin."
-                            } else {
-                                "Seçili filtre için günlük kaydı bulunmuyor."
-                            },
+                            text = "Henüz işlem kaydı yok. Başlamak için bir APK seçin.",
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = Color(0xFF64748B)
                         )
                     }
                 } else {
                     LazyColumn(
-                        contentPadding = PaddingValues(12.dp),
+                        contentPadding = PaddingValues(10.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                         reverseLayout = true
                     ) {
-                        items(visibleLogs.asReversed(), key = { it.id }) { entry ->
+                        items(logs.asReversed(), key = { it.id }) { entry ->
                             val color = when (entry.level) {
                                 LogLevel.INFO -> StatusInfo
                                 LogLevel.SUCCESS -> StatusSuccess

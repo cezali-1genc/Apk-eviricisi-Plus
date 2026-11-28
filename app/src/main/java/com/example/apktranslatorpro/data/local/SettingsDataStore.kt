@@ -16,6 +16,7 @@ import com.example.apktranslatorpro.domain.model.LanguageResourceScopeConfig
 import com.example.apktranslatorpro.domain.model.MultiProviderApiConfig
 import com.example.apktranslatorpro.domain.model.OnlineApiConfig
 import com.example.apktranslatorpro.domain.model.OnlineProviderPreset
+import com.example.apktranslatorpro.domain.model.PerformanceProfile
 import com.example.apktranslatorpro.domain.model.ProviderEndpointConfig
 import com.example.apktranslatorpro.domain.model.TranslationMode
 import com.example.ui.theme.AppThemeMode
@@ -29,14 +30,15 @@ private val Context.appSettingsDataStore: DataStore<Preferences> by preferencesD
     corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() }
 )
 
-enum class AppUiLanguage(val code: String, val label: String) {
-    TR("tr", "Türkçe"),
-    EN("en", "English"),
-    DE("de", "Deutsch")
+enum class AppUiLanguage(val code: String, val label: String, val isRtl: Boolean = false) {
+    TR("tr", "Türkçe", false),
+    EN("en", "English", false),
+    DE("de", "Deutsch", false),
+    AR("ar", "العربية", true)
 }
 
 data class AppUserSettings(
-    val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
+    val themeMode: AppThemeMode = AppThemeMode.DARK,
     val appUiLanguage: AppUiLanguage = AppUiLanguage.TR,
     val isGuestTrialActive: Boolean = false,
     val guestTranslationsUsed: Int = 0,
@@ -48,7 +50,9 @@ data class AppUserSettings(
     val outputTreeUri: String? = null,
     val outputTreeLabel: String = "Uygulama İçi Güvenli Klasör (outputs/)",
     val selectedApkUri: String? = null,
-    val batchApkUris: List<String> = emptyList()
+    val batchApkUris: List<String> = emptyList(),
+    val performanceProfile: PerformanceProfile = PerformanceProfile.BALANCED,
+    val enableNeonEffects: Boolean = true
 ) {
     val guestTranslationsRemaining: Int
         get() = (MAX_GUEST_TRIAL_TRANSLATIONS - guestTranslationsUsed).coerceAtLeast(0)
@@ -89,6 +93,8 @@ class SettingsDataStore(
         val TRANSLATE_DEFAULT_STRINGS = booleanPreferencesKey("translate_default_strings")
         val TRANSLATE_VALUES_TR = booleanPreferencesKey("translate_values_tr")
         val TRANSLATE_VALUES_EN = booleanPreferencesKey("translate_values_en")
+        val PERFORMANCE_PROFILE = stringPreferencesKey("performance_profile")
+        val ENABLE_NEON_EFFECTS = booleanPreferencesKey("enable_neon_effects")
 
         fun providerUrlKey(preset: OnlineProviderPreset) = stringPreferencesKey("provider_${preset.name}_url")
         fun providerApiKey(preset: OnlineProviderPreset) = stringPreferencesKey("provider_${preset.name}_key")
@@ -102,7 +108,7 @@ class SettingsDataStore(
         }
         .map { prefs ->
             val theme = prefs[Keys.THEME_MODE]?.let { runCatching { AppThemeMode.valueOf(it) }.getOrNull() }
-                ?: AppThemeMode.SYSTEM
+                ?: AppThemeMode.DARK
             val uiLang = prefs[Keys.APP_UI_LANGUAGE]?.let { runCatching { AppUiLanguage.valueOf(it) }.getOrNull() }
                 ?: AppUiLanguage.TR
             val isGuestActive = prefs[Keys.GUEST_TRIAL_ACTIVE] ?: false
@@ -186,6 +192,11 @@ class SettingsDataStore(
                 ?.distinct()
                 ?: emptyList()
 
+            val perfProfile = prefs[Keys.PERFORMANCE_PROFILE]
+                ?.let { runCatching { PerformanceProfile.valueOf(it) }.getOrNull() }
+                ?: PerformanceProfile.BALANCED
+            val neonEffects = prefs[Keys.ENABLE_NEON_EFFECTS] ?: true
+
             AppUserSettings(
                 themeMode = theme,
                 appUiLanguage = uiLang,
@@ -204,7 +215,9 @@ class SettingsDataStore(
                 outputTreeUri = prefs[Keys.OUTPUT_TREE_URI],
                 outputTreeLabel = prefs[Keys.OUTPUT_TREE_LABEL] ?: "Uygulama İçi Güvenli Klasör (outputs/)",
                 selectedApkUri = prefs[Keys.SELECTED_APK_URI],
-                batchApkUris = batchUris
+                batchApkUris = batchUris,
+                performanceProfile = perfProfile,
+                enableNeonEffects = neonEffects
             )
         }
 
@@ -214,6 +227,14 @@ class SettingsDataStore(
 
     suspend fun setAppUiLanguage(language: AppUiLanguage) {
         context.appSettingsDataStore.edit { it[Keys.APP_UI_LANGUAGE] = language.name }
+    }
+
+    suspend fun setPerformanceProfile(profile: PerformanceProfile) {
+        context.appSettingsDataStore.edit { it[Keys.PERFORMANCE_PROFILE] = profile.name }
+    }
+
+    suspend fun setEnableNeonEffects(enabled: Boolean) {
+        context.appSettingsDataStore.edit { it[Keys.ENABLE_NEON_EFFECTS] = enabled }
     }
 
     suspend fun setGuestTrialActive(active: Boolean) {

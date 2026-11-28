@@ -12,8 +12,16 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.work.WorkInfo
 import com.example.apktranslatorpro.ApkTranslatorApp
+import android.graphics.Bitmap
 import com.example.apktranslatorpro.core.apk.ApkIconExtractor
 import com.example.apktranslatorpro.core.apk.ValuesXmlCodec
+import com.example.apktranslatorpro.core.infinity.DeviceRuntimeTelemetry
+import com.example.apktranslatorpro.core.infinity.InfinityModuleDescriptor
+import com.example.apktranslatorpro.core.infinity.InfinityModuleState
+import com.example.apktranslatorpro.core.media.ApkImageAssetEntry
+import com.example.apktranslatorpro.core.media.ImageComparisonDiff
+import com.example.apktranslatorpro.core.media.ImageExportFormat
+import com.example.apktranslatorpro.core.media.OcrTextRegion
 import com.example.apktranslatorpro.core.text.TranslationProtectionConfig
 import com.example.apktranslatorpro.core.text.TranslationQualityTools
 import com.example.apktranslatorpro.core.work.BackgroundTranslationWorker
@@ -21,18 +29,25 @@ import com.example.apktranslatorpro.data.local.AppUiLanguage
 import com.example.apktranslatorpro.data.local.AppUserSettings
 import com.example.apktranslatorpro.data.local.JobHistoryEntity
 import com.example.apktranslatorpro.data.local.RecentApkEntity
+import com.example.apktranslatorpro.data.local.TranslationHistoryEntity
 import com.example.apktranslatorpro.data.local.TranslationProjectEntity
 import com.example.apktranslatorpro.data.local.UserGlossaryEntity
 import com.example.apktranslatorpro.data.repository.InspectedApkSession
 import com.example.apktranslatorpro.domain.model.ApkMetadata
+import com.example.apktranslatorpro.domain.model.BatchRunSummary
 import com.example.apktranslatorpro.domain.model.LanguageOption
 import com.example.apktranslatorpro.domain.model.LanguageResourceScopeConfig
 import com.example.apktranslatorpro.domain.model.LogEntry
 import com.example.apktranslatorpro.domain.model.LogLevel
+import com.example.apktranslatorpro.domain.model.MultiProviderApiConfig
 import com.example.apktranslatorpro.domain.model.OfflineModelState
 import com.example.apktranslatorpro.domain.model.OnlineApiConfig
+import com.example.apktranslatorpro.domain.model.OnlineProviderPreset
 import com.example.apktranslatorpro.domain.model.OutputApkResult
+import com.example.apktranslatorpro.domain.model.PerformanceProfile
 import com.example.apktranslatorpro.domain.model.PipelineStage
+import com.example.apktranslatorpro.domain.model.ProviderEndpointConfig
+import com.example.apktranslatorpro.domain.model.ProviderRuntimeStatus
 import com.example.apktranslatorpro.domain.model.ResourceEntryItem
 import com.example.apktranslatorpro.domain.model.ResourceKind
 import com.example.apktranslatorpro.domain.model.TranslationMode
@@ -42,6 +57,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -97,8 +113,27 @@ data class MainUiState(
     val geminiAnalysisState: GeminiAnalysisUiState = GeminiAnalysisUiState.Idle,
     val appIconBitmap: ImageBitmap? = null,
     val batchApkUris: List<String> = emptyList(),
+    val batchTargetLanguages: List<LanguageOption> = emptyList(),
     val isBatchRunning: Boolean = false,
     val batchStatusSummary: String = "",
+    val batchRunSummary: BatchRunSummary? = null,
+    val isPaused: Boolean = false,
+    val providerTestMessages: Map<OnlineProviderPreset, String> = emptyMap(),
+    val testingProviderPreset: OnlineProviderPreset? = null,
+    val failoverBannerMessage: String? = null,
+    val imageAssets: List<ApkImageAssetEntry> = emptyList(),
+    val isScanningImages: Boolean = false,
+    val stagedAssetReplacements: Map<String, File> = emptyMap(),
+    val lastImageDiff: ImageComparisonDiff? = null,
+    val favoriteImagePaths: Set<String> = emptySet(),
+    val ocrLoading: Boolean = false,
+    val ocrDetectedLang: String = "",
+    val ocrRegions: List<OcrTextRegion> = emptyList(),
+    val ocrErrorMessage: String? = null,
+    val aiCodingLoading: Boolean = false,
+    val aiCodingExplanation: String = "",
+    val aiCodingProposedCode: String = "",
+    val aiCodingError: String? = null,
     val comparisonApkMetadata: ApkMetadata? = null,
     val isInspectingComparisonApk: Boolean = false,
     val backgroundWorkStatus: String = "Hazır",
@@ -115,6 +150,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val mlKitEngine = app.mlKitEngine
     private val onlineEngine = app.onlineEngine
     private val signerEngine = app.signerEngine
+    private val infinityEngine = app.smartInfinityEngine
+    private val imageStudioEngine = app.imageStudioEngine
+    private val imageOcrEngine = app.imageOcrEngine
+    private val codingAssistantEngine = app.codingAssistantEngine
 
     private val _uiState = MutableStateFlow(MainUiState())
     val uiState: StateFlow<MainUiState> = _uiState.asStateFlow()
@@ -131,6 +170,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         .catch { emit(emptyList()) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    val translationHistoryState: StateFlow<List<TranslationHistoryEntity>> = repository.translationHistoryFlow
+        .catch { emit(emptyList()) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val providerStatusesState: StateFlow<Map<OnlineProviderPreset, ProviderRuntimeStatus>> =
+        onlineEngine.providerStatuses
+
+    val infinityModulesState: StateFlow<List<InfinityModuleDescriptor>> = infinityEngine.modules
+    val deviceTelemetryState: StateFlow<DeviceRuntimeTelemetry> = infinityEngine.telemetry
+
     val recentApksState: StateFlow<List<RecentApkEntity>> = recentApkRepository.recentApksFlow
         .catch { emit(emptyList()) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -146,6 +195,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private var currentSession: InspectedApkSession? = null
     private var activeJob: Job? = null
     private var geminiJob: Job? = null
+    private val pausedFlow = MutableStateFlow(false)
     private val logSeq = AtomicLong(0L)
     private val timeFmt = SimpleDateFormat("HH:mm:ss", Locale.getDefault())
 
@@ -153,6 +203,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         refreshSignerInfo()
         refreshOfflineModels()
         observeBackgroundWorkSafe()
+        viewModelScope.launch {
+            runCatching {
+                val initial = settingsStore.settingsFlow.first()
+                imageStudioEngine.configureForProfile(initial.performanceProfile)
+                infinityEngine.refreshTelemetry(initial.performanceProfile)
+                if (initial.batchApkUris.isNotEmpty()) {
+                    _uiState.update {
+                        it.copy(
+                            batchApkUris = initial.batchApkUris,
+                            batchStatusSummary = "${initial.batchApkUris.size} APK toplu içe aktarma kuyruğunda hazır."
+                        )
+                    }
+                }
+            }
+        }
     }
 
     private fun observeBackgroundWorkSafe() {
@@ -279,9 +344,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         selectedSourceLanguage = LanguageOption.AUTO,
                         targetLanguage = defaultTarget,
                         selectedBinaryXmlPath = "AndroidManifest.xml",
-                        selectedBinaryXmlPreview = session.metadata.manifestXmlPreview
+                        selectedBinaryXmlPreview = session.metadata.manifestXmlPreview,
+                        imageAssets = emptyList(),
+                        stagedAssetReplacements = emptyMap(),
+                        lastImageDiff = null
                     )
                 }
+                scanApkImages()
             } catch (ex: CancellationException) {
                 throw ex
             } catch (ex: Exception) {
@@ -457,10 +526,68 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { recentApkRepository.clearAll() }
     }
 
+    fun setPerformanceProfile(profile: PerformanceProfile) {
+        viewModelScope.launch {
+            settingsStore.setPerformanceProfile(profile)
+            imageStudioEngine.configureForProfile(profile)
+            infinityEngine.refreshTelemetry(profile)
+            _uiState.update { it.copy(statusBannerMessage = "Performans profili güncellendi: ${profile.labelTr}") }
+        }
+    }
+
+    fun setEnableNeonEffects(enabled: Boolean) {
+        viewModelScope.launch { settingsStore.setEnableNeonEffects(enabled) }
+    }
+
     fun saveOnlineApiConfig(config: OnlineApiConfig) {
         viewModelScope.launch {
             settingsStore.saveOnlineApiConfig(config)
-            _uiState.update { it.copy(statusBannerMessage = "API yapılandırması Android Keystore ile şifrelenerek kaydedildi.") }
+            _uiState.update {
+                it.copy(
+                    failoverBannerMessage = null,
+                    statusBannerMessage = "API yapılandırması Android Keystore ile şifrelenerek kaydedildi."
+                )
+            }
+        }
+    }
+
+    fun saveMultiProviderConfig(config: MultiProviderApiConfig) {
+        viewModelScope.launch {
+            settingsStore.saveMultiProviderConfig(config)
+            _uiState.update {
+                it.copy(
+                    failoverBannerMessage = null,
+                    statusBannerMessage = "Çoklu API yapılandırması (${config.primaryPreset.displayName}) AES-256-GCM ile şifrelenerek kaydedildi."
+                )
+            }
+        }
+    }
+
+    fun testProviderConnection(preset: OnlineProviderPreset, endpointConfig: ProviderEndpointConfig) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(testingProviderPreset = preset) }
+            val result = onlineEngine.testEndpointConnection(endpointConfig)
+            val msg = result.fold(
+                onSuccess = { it },
+                onFailure = { err -> "Test başarısız: ${err.message}" }
+            )
+            _uiState.update {
+                it.copy(
+                    testingProviderPreset = null,
+                    providerTestMessages = it.providerTestMessages + (preset to msg),
+                    apiTestMessage = msg
+                )
+            }
+        }
+    }
+
+    fun resetProviderQuotaStatus(preset: OnlineProviderPreset) {
+        onlineEngine.resetProviderStatus(preset)
+        _uiState.update {
+            it.copy(
+                failoverBannerMessage = null,
+                statusBannerMessage = "${preset.displayName} kota/hata durumu sıfırlandı."
+            )
         }
     }
 
@@ -555,12 +682,33 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _uiState.update { it.copy(showOnlineConsentDialog = false) }
     }
 
+    fun pausePipeline() {
+        pausedFlow.value = true
+        _uiState.update { it.copy(isPaused = true, progressDetail = "İşlem duraklatıldı (Devam etmek için tıklayın)") }
+        appendLog(LogLevel.INFO, PipelineStage.TRANSLATING, "İşlem kullanıcı tarafından duraklatıldı.")
+    }
+
+    fun resumePipeline() {
+        pausedFlow.value = false
+        _uiState.update { it.copy(isPaused = false, progressDetail = "Çeviri devam ediyor...") }
+        appendLog(LogLevel.INFO, PipelineStage.TRANSLATING, "İşlem devam ettiriliyor.")
+    }
+
+    private suspend fun awaitIfPaused() {
+        if (pausedFlow.value) {
+            pausedFlow.first { !it }
+        }
+    }
+
     fun cancelActivePipeline() {
+        pausedFlow.value = false
         activeJob?.cancel()
         appendLog(LogLevel.WARN, PipelineStage.IDLE, "İşlem kullanıcı tarafından iptal edildi. Orijinal APK korundu.")
         _uiState.update {
             it.copy(
                 isRunning = false,
+                isBatchRunning = false,
+                isPaused = false,
                 isInspecting = false,
                 stage = PipelineStage.IDLE,
                 progress = 0f,
@@ -585,11 +733,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
 
+        pausedFlow.value = false
         activeJob?.cancel()
         activeJob = viewModelScope.launch {
             _uiState.update {
                 it.copy(
                     isRunning = true,
+                    isPaused = false,
+                    failoverBannerMessage = null,
                     stage = PipelineStage.TRANSLATING,
                     progress = 0.05f,
                     progressDetail = "Çeviri başlatılıyor (${effectiveSource.displayNameTr} -> ${target.displayNameTr})...",
@@ -605,7 +756,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     "Çeviri başlatıldı: ${effectiveSource.displayNameTr} -> ${target.displayNameTr} [Mod: ${settings.translationMode.labelTr}]"
                 )
 
-                val translated = repository.translateResources(
+                val glossaryMap = userGlossaryState.value.associate { it.sourceTerm to it.preferredTranslation }
+                val finalTranslated = repository.translateResources(
                     items = state.resources,
                     sourceLanguage = effectiveSource,
                     targetLanguage = target,
@@ -615,6 +767,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     scopeConfig = settings.resourceScopeConfig,
                     appName = session.metadata.appLabel,
                     packageName = session.metadata.packageName,
+                    multiConfig = settings.multiProviderConfig,
+                    glossaryMap = glossaryMap,
+                    pauseGate = { awaitIfPaused() },
                     onProgress = { done, total ->
                         val frac = 0.05f + (done.toFloat() / total.toFloat()) * 0.65f
                         _uiState.update {
@@ -624,20 +779,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                             )
                         }
                     },
-                    onLog = { level, stage, msg -> appendLog(level, stage, msg) }
-                )
-
-                val glossaryMap = userGlossaryState.value.associate { it.sourceTerm to it.preferredTranslation }
-                val finalTranslated = if (glossaryMap.isEmpty()) {
-                    translated
-                } else {
-                    translated.map { entry ->
-                        if (entry.isLocked || entry.translatedText.isBlank()) entry
-                        else entry.copy(
-                            translatedText = TranslationQualityTools.applyCustomGlossary(entry.translatedText, glossaryMap)
-                        )
+                    onLog = { level, stage, msg ->
+                        appendLog(level, stage, msg)
+                        if (msg.contains("Akıllı geçiş:", ignoreCase = true) ||
+                            msg.contains("Aktif yedek sağlayıcı", ignoreCase = true)
+                        ) {
+                            _uiState.update { it.copy(failoverBannerMessage = msg) }
+                        }
                     }
-                }
+                )
 
                 _uiState.update { it.copy(resources = finalTranslated) }
 
@@ -648,6 +798,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     targetLanguage = target,
                     outputTreeUriString = settings.outputTreeUri,
                     scopeConfig = settings.resourceScopeConfig,
+                    stagedReplacements = _uiState.value.stagedAssetReplacements,
                     onStage = { stage ->
                         val p = when (stage) {
                             PipelineStage.REBUILDING_RESOURCES -> 0.74f
@@ -696,6 +847,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 _uiState.update {
                     it.copy(
                         isRunning = false,
+                        isPaused = false,
                         stage = PipelineStage.COMPLETED,
                         progress = 1f,
                         progressDetail = "APK başarıyla oluşturuldu ve imzalandı!",
@@ -708,9 +860,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             } catch (ex: Exception) {
                 val msg = ex.message ?: "Çeviri veya APK oluşturma sırasında hata oluştu."
                 appendLog(LogLevel.ERROR, PipelineStage.ERROR, "$msg (Orijinal APK korunuyor)")
+                runCatching {
+                    repository.recordTranslationHistory(
+                        originalApkName = session.metadata.fileName,
+                        targetLanguage = "${effectiveSource.code.uppercase()} → ${target.code.uppercase()}",
+                        isSuccess = false,
+                        packageName = session.metadata.packageName,
+                        details = msg.take(180)
+                    )
+                }
                 _uiState.update {
                     it.copy(
                         isRunning = false,
+                        isPaused = false,
                         stage = PipelineStage.ERROR,
                         errorMessage = msg
                     )
@@ -895,6 +1057,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     targetLanguage = state.targetLanguage,
                     outputTreeUriString = settings.outputTreeUri,
                     scopeConfig = settings.resourceScopeConfig,
+                    stagedReplacements = state.stagedAssetReplacements,
                     onStage = { stage ->
                         _uiState.update { it.copy(stage = stage, progressDetail = stage.labelTr) }
                     },
@@ -1014,6 +1177,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun clearTranslationHistory() {
+        viewModelScope.launch {
+            repository.clearTranslationHistory()
+            _uiState.update { it.copy(statusBannerMessage = "Çeviri geçmişi temizlendi.") }
+        }
+    }
+
     fun enqueueBatchApks(uris: List<Uri>) {
         if (uris.isEmpty()) return
         uris.forEach { uri ->
@@ -1022,12 +1192,44 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
         val combined = (_uiState.value.batchApkUris + uris.map { it.toString() }).distinct()
+        viewModelScope.launch { settingsStore.setBatchApkUris(combined) }
         _uiState.update {
             it.copy(
                 batchApkUris = combined,
                 batchStatusSummary = "${combined.size} APK toplu içe aktarma kuyruğunda hazır.",
                 statusBannerMessage = "${uris.size} APK toplu kuyruğa eklendi."
             )
+        }
+    }
+
+    fun removeBatchApkUri(uriStr: String) {
+        val next = _uiState.value.batchApkUris.filterNot { it == uriStr }
+        viewModelScope.launch { settingsStore.setBatchApkUris(next) }
+        _uiState.update {
+            it.copy(
+                batchApkUris = next,
+                batchStatusSummary = if (next.isEmpty()) "" else "${next.size} APK kuyrukta."
+            )
+        }
+    }
+
+    fun clearBatchApkUris() {
+        viewModelScope.launch { settingsStore.setBatchApkUris(emptyList()) }
+        _uiState.update {
+            it.copy(
+                batchApkUris = emptyList(),
+                batchStatusSummary = "",
+                batchRunSummary = null
+            )
+        }
+    }
+
+    fun toggleBatchTargetLanguage(lang: LanguageOption) {
+        if (lang == LanguageOption.AUTO) return
+        _uiState.update { current ->
+            val exists = lang in current.batchTargetLanguages
+            val updated = if (exists) current.batchTargetLanguages - lang else current.batchTargetLanguages + lang
+            current.copy(batchTargetLanguages = updated)
         }
     }
 
@@ -1040,11 +1242,25 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             _uiState.update { it.copy(errorMessage = "Deneme sınırına ulaşıldı. Toplu işlem için Google ile giriş yapın.") }
             return
         }
+        pausedFlow.value = false
         activeJob?.cancel()
         activeJob = viewModelScope.launch {
-            _uiState.update { it.copy(isBatchRunning = true, isRunning = true, progress = 0.05f) }
+            _uiState.update {
+                it.copy(
+                    isBatchRunning = true,
+                    isRunning = true,
+                    isPaused = false,
+                    progress = 0.05f,
+                    batchRunSummary = null
+                )
+            }
+            val glossaryMap = userGlossaryState.value.associate { it.sourceTerm to it.preferredTranslation }
             var successCount = 0
+            val generatedFiles = mutableListOf<String>()
+            val failedItems = mutableListOf<String>()
+
             uris.forEachIndexed { idx, uriStr ->
+                awaitIfPaused()
                 _uiState.update {
                     it.copy(
                         stage = PipelineStage.ANALYZING_APK,
@@ -1067,10 +1283,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         scopeConfig = settings.resourceScopeConfig,
                         appName = session.metadata.appLabel,
                         packageName = session.metadata.packageName,
+                        multiConfig = settings.multiProviderConfig,
+                        glossaryMap = glossaryMap,
+                        pauseGate = { awaitIfPaused() },
                         onProgress = { _, _ -> },
                         onLog = { l, s, m -> appendLog(l, s, m) }
                     )
-                    repository.rebuildSignAndVerifyApk(
+                    val out = repository.rebuildSignAndVerifyApk(
                         session = session,
                         translatedItems = translated,
                         sourceLanguage = src,
@@ -1081,18 +1300,152 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         onLog = { l, s, m -> appendLog(l, s, m) }
                     )
                     successCount++
+                    generatedFiles.add(out.fileName)
                 }.onFailure { err ->
-                    appendLog(LogLevel.ERROR, PipelineStage.ERROR, "Toplu APK hatası (#${idx + 1}): ${err.message}")
+                    val label = "APK #${idx + 1}: ${err.message ?: "Hata"}"
+                    failedItems.add(label)
+                    appendLog(LogLevel.ERROR, PipelineStage.ERROR, "Toplu APK hatası ($label)")
+                    runCatching {
+                        repository.recordTranslationHistory(
+                            originalApkName = Uri.parse(uriStr).lastPathSegment ?: "APK #${idx + 1}",
+                            targetLanguage = target.code.uppercase(),
+                            isSuccess = false,
+                            details = err.message ?: "Toplu işlem hatası"
+                        )
+                    }
                 }
             }
+            val summary = BatchRunSummary(
+                modeLabel = "Çoklu APK Toplu Çeviri",
+                totalCount = uris.size,
+                successCount = successCount,
+                failedCount = failedItems.size,
+                generatedFiles = generatedFiles,
+                failedItems = failedItems
+            )
             _uiState.update {
                 it.copy(
                     isBatchRunning = false,
                     isRunning = false,
+                    isPaused = false,
                     stage = PipelineStage.COMPLETED,
                     progress = 1f,
+                    batchRunSummary = summary,
                     batchStatusSummary = "Toplu işlem tamamlandı: $successCount / ${uris.size} APK imzalandı.",
                     statusBannerMessage = "$successCount / ${uris.size} APK toplu olarak çevrildi ve imzalandı."
+                )
+            }
+        }
+    }
+
+    fun runMultiLanguageBatchForApk(isAuthenticatedUser: Boolean = false) {
+        val session = currentSession
+        if (session == null) {
+            _uiState.update { it.copy(errorMessage = "Çoklu dil çıktısı için önce bir kaynak APK seçin.") }
+            return
+        }
+        val targets = _uiState.value.batchTargetLanguages.distinct().filter { it != LanguageOption.AUTO }
+        if (targets.isEmpty()) {
+            _uiState.update { it.copy(errorMessage = "Lütfen çoklu dil toplu derlemesi için en az bir hedef dil seçin.") }
+            return
+        }
+        val settings = settingsState.value
+        if (!isAuthenticatedUser && settings.isGuestTrialActive && settings.isGuestTrialLimitReached) {
+            _uiState.update { it.copy(errorMessage = "Deneme sınırına ulaşıldı. Çoklu dil işlemi için Google ile giriş yapın.") }
+            return
+        }
+        val effectiveSource = if (_uiState.value.selectedSourceLanguage == LanguageOption.AUTO) {
+            session.metadata.detectedSourceLanguage
+        } else {
+            _uiState.value.selectedSourceLanguage
+        }
+        pausedFlow.value = false
+        activeJob?.cancel()
+        activeJob = viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    isBatchRunning = true,
+                    isRunning = true,
+                    isPaused = false,
+                    progress = 0.05f,
+                    batchRunSummary = null
+                )
+            }
+            val glossaryMap = userGlossaryState.value.associate { it.sourceTerm to it.preferredTranslation }
+            val generatedFiles = mutableListOf<String>()
+            val failedItems = mutableListOf<String>()
+            var lastOutput: OutputApkResult? = null
+
+            targets.forEachIndexed { idx, tgt ->
+                awaitIfPaused()
+                _uiState.update {
+                    it.copy(
+                        stage = PipelineStage.TRANSLATING,
+                        progress = idx.toFloat() / targets.size.toFloat(),
+                        progressDetail = "Çoklu Dil (${idx + 1}/${targets.size}): ${tgt.displayNameTr}...",
+                        batchStatusSummary = "Hedef dil ${idx + 1}/${targets.size}: ${tgt.displayNameTr}"
+                    )
+                }
+                if (tgt == effectiveSource) {
+                    failedItems.add("${tgt.displayNameTr}: Kaynak dille aynı")
+                    return@forEachIndexed
+                }
+                runCatching {
+                    val translated = repository.translateResources(
+                        items = session.resources,
+                        sourceLanguage = effectiveSource,
+                        targetLanguage = tgt,
+                        mode = settings.translationMode,
+                        onlineConfig = settings.onlineApiConfig,
+                        protectionConfig = settings.protectionConfig,
+                        scopeConfig = settings.resourceScopeConfig,
+                        appName = session.metadata.appLabel,
+                        packageName = session.metadata.packageName,
+                        multiConfig = settings.multiProviderConfig,
+                        glossaryMap = glossaryMap,
+                        pauseGate = { awaitIfPaused() },
+                        onProgress = { _, _ -> },
+                        onLog = { l, s, m -> appendLog(l, s, m) }
+                    )
+                    val out = repository.rebuildSignAndVerifyApk(
+                        session = session,
+                        translatedItems = translated,
+                        sourceLanguage = effectiveSource,
+                        targetLanguage = tgt,
+                        outputTreeUriString = settings.outputTreeUri,
+                        scopeConfig = settings.resourceScopeConfig,
+                        stagedReplacements = _uiState.value.stagedAssetReplacements,
+                        onStage = { },
+                        onLog = { l, s, m -> appendLog(l, s, m) }
+                    )
+                    lastOutput = out
+                    generatedFiles.add(out.fileName)
+                }.onFailure { err ->
+                    val reason = "${tgt.displayNameTr}: ${err.message ?: "Hata"}"
+                    failedItems.add(reason)
+                    appendLog(LogLevel.ERROR, PipelineStage.ERROR, "Çoklu dil toplu derleme hatası ($reason)")
+                }
+            }
+
+            val summary = BatchRunSummary(
+                modeLabel = "Tek APK → Çoklu Dil (${targets.size} Dil)",
+                totalCount = targets.size,
+                successCount = generatedFiles.size,
+                failedCount = failedItems.size,
+                generatedFiles = generatedFiles,
+                failedItems = failedItems
+            )
+            _uiState.update {
+                it.copy(
+                    isBatchRunning = false,
+                    isRunning = false,
+                    isPaused = false,
+                    stage = PipelineStage.COMPLETED,
+                    progress = 1f,
+                    outputResult = lastOutput ?: it.outputResult,
+                    batchRunSummary = summary,
+                    batchStatusSummary = "Çoklu dil tamamlandı: ${generatedFiles.size}/${targets.size} APK.",
+                    statusBannerMessage = "${generatedFiles.size}/${targets.size} dil için ayrı imzalı APK oluşturuldu."
                 )
             }
         }
@@ -1187,6 +1540,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun toggleFavoriteProject(projectId: String, currentFavorite: Boolean) {
+        viewModelScope.launch(Dispatchers.IO) {
+            projectRepository.toggleFavorite(projectId, !currentFavorite)
+        }
+    }
+
     fun addGlossaryTerm(source: String, target: String, note: String = "Özel Sözlük") {
         viewModelScope.launch(Dispatchers.IO) {
             projectRepository.saveGlossaryTerm(source, target, note)
@@ -1197,6 +1556,295 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun deleteGlossaryTerm(source: String) {
         viewModelScope.launch(Dispatchers.IO) {
             projectRepository.deleteGlossaryTerm(source)
+        }
+    }
+
+    // --- Smart Infinity Engine ---
+    fun refreshInfinityTelemetry() {
+        infinityEngine.refreshTelemetry(settingsState.value.performanceProfile)
+    }
+
+    fun toggleInfinityModule(moduleId: String) {
+        infinityEngine.toggleModuleEnabled(moduleId)
+    }
+
+    fun trimInfinityCaches() {
+        val reclaimed = infinityEngine.trimTemporaryCaches(settingsState.value.performanceProfile)
+        imageStudioEngine.clearThumbnailCache()
+        _uiState.update { it.copy(statusBannerMessage = "Geçici önbellek temizlendi (${reclaimed / 1024} KB kazanıldı).") }
+    }
+
+    // --- Visual Preview Studio & Image Editor ---
+    fun scanApkImages() {
+        val apk = currentSession?.workingInputApk ?: return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isScanningImages = true) }
+            infinityEngine.markModuleState("visual_studio", InfinityModuleState.ACTIVE)
+            val assets = runCatching { imageStudioEngine.scanApkImages(apk) }.getOrDefault(emptyList())
+            _uiState.update { it.copy(isScanningImages = false, imageAssets = assets) }
+        }
+    }
+
+    suspend fun loadImagePreviewBitmap(entryPath: String, maxPx: Int): Bitmap? {
+        val apk = currentSession?.workingInputApk ?: return null
+        val staged = _uiState.value.stagedAssetReplacements[entryPath]
+        return imageStudioEngine.loadPreviewBitmap(apk, entryPath, maxPx, staged)
+    }
+
+    suspend fun loadFullImageForEdit(entryPath: String): Bitmap? {
+        val apk = currentSession?.workingInputApk ?: return null
+        val staged = _uiState.value.stagedAssetReplacements[entryPath]
+        return imageStudioEngine.loadFullBitmapForEdit(apk, entryPath, staged)
+    }
+
+    fun toggleFavoriteImage(entryPath: String) {
+        _uiState.update { cur ->
+            val next = if (entryPath in cur.favoriteImagePaths) {
+                cur.favoriteImagePaths - entryPath
+            } else {
+                cur.favoriteImagePaths + entryPath
+            }
+            cur.copy(favoriteImagePaths = next)
+        }
+    }
+
+    fun applyImageTransformAndStage(
+        entry: ApkImageAssetEntry,
+        sourceBitmap: Bitmap,
+        targetWidth: Int,
+        targetHeight: Int,
+        rotationDegrees: Float,
+        cropInsetRatio: Float,
+        exportFormat: ImageExportFormat,
+        quality: Int
+    ) {
+        val apk = currentSession?.workingInputApk ?: return
+        viewModelScope.launch {
+            runCatching {
+                imageStudioEngine.applyTransformAndStage(
+                    apkFile = apk,
+                    entry = entry,
+                    sourceBitmap = sourceBitmap,
+                    targetWidth = targetWidth,
+                    targetHeight = targetHeight,
+                    rotationDegrees = rotationDegrees,
+                    cropInsetRatio = cropInsetRatio,
+                    exportFormat = exportFormat,
+                    quality = quality
+                )
+            }.onSuccess { diff ->
+                _uiState.update { cur ->
+                    cur.copy(
+                        stagedAssetReplacements = cur.stagedAssetReplacements + (entry.entryPath to diff.stagedFile),
+                        lastImageDiff = diff,
+                        imageAssets = cur.imageAssets.map {
+                            if (it.entryPath == entry.entryPath) it.copy(isStagedReplacement = true) else it
+                        },
+                        statusBannerMessage = "${entry.fileName} düzenlemesi hazırlandı (APK derlenirken uygulanacak)."
+                    )
+                }
+            }.onFailure { err ->
+                _uiState.update { it.copy(errorMessage = "Görsel düzenleme hatası: ${err.message}") }
+            }
+        }
+    }
+
+    fun restoreOriginalImageAsset(entryPath: String) {
+        viewModelScope.launch {
+            imageStudioEngine.restoreOriginalEntry(entryPath)
+            _uiState.update { cur ->
+                cur.copy(
+                    stagedAssetReplacements = cur.stagedAssetReplacements - entryPath,
+                    lastImageDiff = if (cur.lastImageDiff?.entryPath == entryPath) null else cur.lastImageDiff,
+                    imageAssets = cur.imageAssets.map {
+                        if (it.entryPath == entryPath) it.copy(isStagedReplacement = false) else it
+                    },
+                    statusBannerMessage = "Orijinal görsele geri dönüldü."
+                )
+            }
+        }
+    }
+
+    fun clearLastImageDiff() {
+        _uiState.update { it.copy(lastImageDiff = null) }
+    }
+
+    fun exportImageAssetToUri(entryPath: String, targetUri: Uri) {
+        val apk = currentSession?.workingInputApk ?: return
+        val staged = _uiState.value.stagedAssetReplacements[entryPath]
+        viewModelScope.launch {
+            runCatching {
+                imageStudioEngine.exportImageToUri(apk, entryPath, staged, targetUri)
+            }.onSuccess {
+                _uiState.update { it.copy(statusBannerMessage = "Görsel dışa aktarıldı.") }
+            }.onFailure { err ->
+                _uiState.update { it.copy(errorMessage = "Görsel dışa aktarma hatası: ${err.message}") }
+            }
+        }
+    }
+
+    fun stageGenericFileReplacement(entryPath: String, contentBytes: ByteArray, label: String) {
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching {
+                val stagedDir = File(app.filesDir, "studio_staged").apply { mkdirs() }
+                val targetFile = File(stagedDir, "${entryPath.hashCode().toUInt()}_${entryPath.substringAfterLast('/')}")
+                targetFile.writeBytes(contentBytes)
+                targetFile
+            }.onSuccess { file ->
+                _uiState.update { cur ->
+                    cur.copy(
+                        stagedAssetReplacements = cur.stagedAssetReplacements + (entryPath to file),
+                        statusBannerMessage = "$label değişikliği APK paketleme kuyruğuna eklendi."
+                    )
+                }
+            }.onFailure { err ->
+                _uiState.update { it.copy(errorMessage = "Dosya hazırlanamadı: ${err.message}") }
+            }
+        }
+    }
+
+    // --- Cloud Multimodal OCR Studio (Firebase AI Logic) ---
+    fun runOcrOnImage(bitmap: Bitmap, targetLanguage: LanguageOption) {
+        if (!onlineEngine.isNetworkConnected()) {
+            _uiState.update {
+                it.copy(ocrErrorMessage = "Görsel OCR ve çeviri için aktif internet bağlantısı gereklidir (Firebase AI Logic).")
+            }
+            return
+        }
+        viewModelScope.launch {
+            _uiState.update { it.copy(ocrLoading = true, ocrErrorMessage = null) }
+            infinityEngine.markModuleState("ocr_studio", InfinityModuleState.PREPARING)
+            try {
+                val (lang, regions) = imageOcrEngine.extractAndTranslateText(bitmap, targetLanguage)
+                infinityEngine.markModuleState("ocr_studio", InfinityModuleState.ACTIVE)
+                _uiState.update {
+                    it.copy(
+                        ocrLoading = false,
+                        ocrDetectedLang = lang,
+                        ocrRegions = regions,
+                        ocrErrorMessage = if (regions.isEmpty()) "Görselde okunabilir metin tespit edilmedi." else null
+                    )
+                }
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (ex: Exception) {
+                infinityEngine.markModuleState("ocr_studio", InfinityModuleState.ERROR, ex.message ?: "")
+                _uiState.update {
+                    it.copy(
+                        ocrLoading = false,
+                        ocrErrorMessage = ex.message ?: "OCR analizi başarısız."
+                    )
+                }
+            }
+        }
+    }
+
+    fun updateOcrRegionTranslation(regionId: Int, newText: String) {
+        _uiState.update { cur ->
+            cur.copy(
+                ocrRegions = cur.ocrRegions.map { r ->
+                    if (r.id == regionId) r.copy(translatedText = newText) else r
+                }
+            )
+        }
+    }
+
+    fun renderAndStageOcrOverlay(
+        entry: ApkImageAssetEntry,
+        sourceBitmap: Bitmap,
+        exportFormat: ImageExportFormat,
+        quality: Int
+    ) {
+        val apk = currentSession?.workingInputApk ?: return
+        val regions = _uiState.value.ocrRegions
+        if (regions.isEmpty()) return
+        viewModelScope.launch {
+            runCatching {
+                imageStudioEngine.ensureOriginalBackup(apk, entry.entryPath)
+                val rendered = withContext(Dispatchers.Default) {
+                    imageOcrEngine.renderTextOverlayOnBitmap(sourceBitmap, regions)
+                }
+                val stagedFile = imageStudioEngine.stageEditedBitmap(entry.entryPath, rendered, exportFormat, quality)
+                ImageComparisonDiff(
+                    entryPath = entry.entryPath,
+                    beforeWidth = entry.widthPx,
+                    beforeHeight = entry.heightPx,
+                    beforeBytes = entry.uncompressedBytes,
+                    beforeFormat = entry.formatLabel,
+                    beforeAlpha = entry.hasAlpha,
+                    afterWidth = rendered.width,
+                    afterHeight = rendered.height,
+                    afterBytes = stagedFile.length(),
+                    afterFormat = exportFormat.label,
+                    afterAlpha = rendered.hasAlpha(),
+                    stagedFile = stagedFile
+                )
+            }.onSuccess { diff ->
+                _uiState.update { cur ->
+                    cur.copy(
+                        stagedAssetReplacements = cur.stagedAssetReplacements + (entry.entryPath to diff.stagedFile),
+                        lastImageDiff = diff,
+                        imageAssets = cur.imageAssets.map {
+                            if (it.entryPath == entry.entryPath) it.copy(isStagedReplacement = true) else it
+                        },
+                        statusBannerMessage = "OCR çeviri katmanı görsele işlendi ve paketleme kuyruğuna eklendi."
+                    )
+                }
+            }.onFailure { err ->
+                _uiState.update { it.copy(errorMessage = "OCR görsel işleme hatası: ${err.message}") }
+            }
+        }
+    }
+
+    // --- AI Coding Assistant (Firebase AI Logic + Diff Confirmation) ---
+    fun requestAiCodeSuggestion(instruction: String, fileName: String, currentCode: String) {
+        if (!onlineEngine.isNetworkConnected()) {
+            _uiState.update {
+                it.copy(aiCodingError = "AI Kodlama Asistanı için aktif internet bağlantısı gereklidir.")
+            }
+            return
+        }
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    aiCodingLoading = true,
+                    aiCodingError = null,
+                    aiCodingExplanation = "",
+                    aiCodingProposedCode = ""
+                )
+            }
+            infinityEngine.markModuleState("ai_assistant", InfinityModuleState.PREPARING)
+            try {
+                val suggestion = codingAssistantEngine.generateCodeSuggestion(
+                    userInstruction = instruction,
+                    fileName = fileName,
+                    currentCode = currentCode
+                )
+                infinityEngine.markModuleState("ai_assistant", InfinityModuleState.ACTIVE)
+                _uiState.update {
+                    it.copy(
+                        aiCodingLoading = false,
+                        aiCodingExplanation = suggestion.explanationTr,
+                        aiCodingProposedCode = suggestion.proposedCode
+                    )
+                }
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (ex: Exception) {
+                infinityEngine.markModuleState("ai_assistant", InfinityModuleState.ERROR, ex.message ?: "")
+                _uiState.update {
+                    it.copy(
+                        aiCodingLoading = false,
+                        aiCodingError = ex.message ?: "AI önerisi alınamadı."
+                    )
+                }
+            }
+        }
+    }
+
+    fun clearAiCodeSuggestion() {
+        _uiState.update {
+            it.copy(aiCodingExplanation = "", aiCodingProposedCode = "", aiCodingError = null)
         }
     }
 
